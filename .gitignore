@@ -1,0 +1,22 @@
+# Environment Variables & Secrets
+.env
+*.pem
+*.key
+
+# Python Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.venv/
+
+# Application Logs
+stars_room.log
+stars_room.log.*
+
+# OS & IDE Artifacts
+.vscode/
+.idea/
+.DS_Store
+__MACOSX/

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Star's Room - Where Dreams Come True</title>
+    <!-- Google Fonts: Playfair Display (Headings) & Inter (Body/UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================================================
+           DESIGN SYSTEM VARIABLES (DARK & SLEEK PINK THEME)
+           ========================================================================== */
+        :root {
+            /* Palette */
+            --bg-body: #09090b;          /* Ultra dark obsidian */
+            --bg-card: #121217;          /* Sleek charcoal card surface */
+            --bg-card-hover: #181820;    
+            --border-color: #272738;     /* Subtle border */
+            
+            --brand-pink: #ec4899;       /* Vibrant Hot Pink */
+            --brand-pink-light: #f472b6; /* Neon Soft Pink */
+            --brand-pink-dark: #db2777;  /* Deep Pink */
+            --pink-glow: rgba(236, 72, 153, 0.45);
+            --pink-glow-subtle: rgba(236, 72, 153, 0.15);
+
+            /* Typography & Colors */
+            --text-main: #f4f4f6;
+            --text-muted: #a1a1aa;
+            
+            --font-display: 'Playfair Display', serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+            
+            /* Status Colors */
+            --danger: #f87171;
+            --danger-bg: rgba(239, 68, 68, 0.15);
+            --success: #34d399;
+            --success-bg: rgba(16, 185, 129, 0.15);
+
+            /* Spacing Rhythm */
+            --space-xs: 0.5rem;
+            --space-sm: 0.75rem;
+            --space-md: 1rem;
+            --space-lg: 1.5rem;
+            --space-xl: 2rem;
+            --space-2xl: 3.5rem;
+
+            /* Radii & Shadows */
+            --radius-md: 10px;
+            --radius-lg: 18px;
+            --radius-full: 9999px;
+            --shadow-md: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+
+            /* Motion */
+            --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-spring: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* ==========================================================================
+           GLOBAL & BASE STYLES
+           ========================================================================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: var(--font-body); 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            line-height: 1.6; 
+            -webkit-font-smoothing: antialiased;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(236, 72, 153, 0.18) 0%, transparent 55%),
+                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 { font-family: var(--font-display); color: var(--text-main); font-weight: 700; }
+        
+        .text-gradient {
+            background: linear-gradient(135deg, var(--brand-pink-light) 0%, var(--brand-pink) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Cards */
+        .card { 
+            background: var(--bg-card); 
+            border-radius: var(--radius-lg); 
+            padding: var(--space-xl); 
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            transition: transform var(--transition-spring), border-color var(--transition-base), box-shadow var(--transition-base);
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--brand-pink), transparent);
+            opacity: 0.6;
+        }
+        .card:hover { 
+            transform: translateY(-4px); 
+            border-color: rgba(236, 72, 153, 0.4);
+            box-shadow: 0 15px 35px -10px rgba(0,0,0,0.8), 0 0 20px var(--pink-glow-subtle); 
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex; justify-content: center; align-items: center;
+            padding: var(--space-sm) var(--space-lg);
+            border-radius: var(--radius-md);
+            font-weight: 600; font-size: 0.95rem;
+            text-decoration: none; cursor: pointer; border: none;
+            transition: all var(--transition-base);
+            letter-spacing: 0.02em;
+        }
+        
+        .btn-primary { 
+            background: #181822; 
+            color: var(--text-main); 
+            border: 1px solid var(--border-color);
+        }
+        .btn-primary:hover { 
+            background: #222230; 
+            border-color: var(--brand-pink);
+            color: #ffffff;
+            transform: translateY(-2px);
+        }
+
+        .btn-pink { 
+            background: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-pink-dark) 100%); 
+            color: #ffffff;
+            box-shadow: 0 4px 15px var(--pink-glow);
+        }
+        .btn-pink:hover { 
+            background: linear-gradient(135deg, var(--brand-pink-light) 0%, var(--brand-pink) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px var(--pink-glow);
+        }
+        .btn-block { width: 100%; }
+
+        /* Forms */
+        .form-group { margin-bottom: var(--space-lg); }
+        .form-group label { display: block; font-weight: 500; font-size: 0.88rem; margin-bottom: var(--space-xs); color: var(--text-muted); }
+        .form-control {
+            width: 100%; padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--border-color); border-radius: var(--radius-md);
+            font-family: var(--font-body); font-size: 1rem;
+            background-color: #0b0b10;
+            color: var(--text-main);
+            transition: all var(--transition-base);
+        }
+        .form-control:focus { 
+            outline: none; 
+            border-color: var(--brand-pink); 
+            background-color: #12121a; 
+            box-shadow: 0 0 0 3px var(--pink-glow); 
+        }
+
+        /* Alerts */
+        .alert { padding: var(--space-md); border-radius: var(--radius-md); margin-bottom: var(--space-lg); font-weight: 500; font-size: 0.95rem; }
+        .alert-success { background-color: var(--success-bg); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
+        .alert-danger { background-color: var(--danger-bg); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
+
+        /* Animations */
+        .fade-in-up { animation: fadeInUp 0.6s var(--transition-spring) both; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .delay-1 { animation-delay: 0.15s; }
+
+        /* ==========================================================================
+           HEADER & NAVIGATION
+           ========================================================================== */
+        nav { 
+            background: rgba(18, 18, 23, 0.75); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: var(--space-md) 6%; 
+            display: flex; justify-content: space-between; align-items: center; 
+            border-bottom: 1px solid var(--border-color); 
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo { 
+            font-family: var(--font-display); 
+            font-size: 1.6rem; 
+            font-weight: 700; 
+            color: var(--text-main); 
+            text-decoration: none; 
+            letter-spacing: -0.02em; 
+        }
+        .logo span { color: var(--brand-pink); }
+        
+        .nav-links { display: flex; gap: var(--space-md); align-items: center; }
+        .nav-link { color: var(--text-muted); text-decoration: none; font-weight: 500; font-size: 0.95rem; transition: color var(--transition-base); }
+        .nav-link:hover { color: var(--brand-pink-light); }
+
+        /* ==========================================================================
+           HERO SECTION (PROMINENT LARGE AVATAR)
+           ========================================================================== */
+        .hero { 
+            padding: var(--space-2xl) 5% var(--space-xl) 5%; 
+            text-align: center; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+        }
+        
+        .hero-avatar { 
+            width: 220px; height: 220px; 
+            border-radius: var(--radius-full); 
+            object-fit: cover; 
+            border: 4px solid var(--brand-pink); 
+            box-shadow: 0 0 50px var(--pink-glow); 
+            background-color: var(--bg-card); 
+            transition: transform var(--transition-spring);
+        }
+        .hero-avatar:hover {
+            transform: scale(1.03);
+        }
+
+        /* ==========================================================================
+           MAIN CONTENT GRID
+           ========================================================================== */
+        .main-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: var(--space-xl); max-width: 1000px; margin: 0 auto var(--space-2xl) auto; padding: 0 5%; }
+        
+        .agent-header { margin-bottom: var(--space-md); }
+        .agent-bio { color: var(--text-muted); margin-bottom: var(--space-lg); font-style: italic; font-size: 1.05rem; line-height: 1.7; }
+        
+        .data-list { list-style: none; border-top: 1px solid var(--border-color); padding-top: var(--space-md); }
+        .data-list li { display: flex; justify-content: space-between; padding: var(--space-sm) 0; border-bottom: 1px dashed var(--border-color); font-size: 0.95rem; }
+        .data-label { color: var(--text-muted); }
+        .data-value { font-weight: 500; color: var(--text-main); text-align: right; }
+        .data-value.pink { color: var(--brand-pink-light); font-weight: 600; }
+
+        /* ==========================================================================
+           RESPONSIVE STYLES
+           ========================================================================== */
+        @media (max-width: 768px) {
+            .hero { padding: var(--space-xl) 5% var(--space-md) 5%; }
+            .hero-avatar { width: 170px; height: 170px; }
+            
+            .main-grid { grid-template-columns: 1fr; gap: var(--space-lg); }
+            .card { padding: var(--space-lg); }
+            .form-control { font-size: 16px; }
+            
+            .data-list li { flex-direction: column; gap: 4px; }
+            .data-value { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a href="/" class="logo">Star's <span>Room</span>.</a>
+        <div class="nav-links">
+            <a href="{{ url_for('register') }}" class="nav-link">Register</a>
+            <a href="{{ url_for('login') }}" class="btn btn-primary">Login</a>
+        </div>
+    </nav>
+
+    <!-- Prominent Large Avatar Header -->
+    <header class="hero fade-in-up">
+        <img src="{{ url_for('static', filename='stars_head.png') }}" alt="Star" class="hero-avatar" onerror="this.src='https://ui-avatars.com/api/?name=Star&background=ec4899&color=fff&size=512'">
+    </header>
+
+    <main class="main-grid fade-in-up delay-1">
+        
+        <!-- Consultant Details Card -->
+        <section class="card">
+            <div class="agent-header">
+                <h2>About <span class="text-gradient">{% if agent %}{{ agent.name | e }}{% else %}Star{% endif %}</span></h2>
+            </div>
+            
+            <p class="agent-bio">
+                {% if agent %}
+                    "{{ agent.bio | e }}"
+                {% else %}
+                    "Dedicated to helping you move through social spaces with authority, ease, and complete authenticity."
+                {% endif %}
+            </p>
+            
+            <ul class="data-list">
+                <li>
+                    <span class="data-label">Specialty</span>
+                    <span class="data-value pink">{% if agent and agent.license_number %}{{ agent.license_number | e }}{% else %}Social Strength Consulting{% endif %}</span>
+                </li>
+                <li>
+                    <span class="data-label">Location</span>
+                    <span class="data-value">{% if agent and agent.license_states %}{{ agent.license_states | e }}{% else %}Global (Virtual Room){% endif %}</span>
+                </li>
+                <li>
+                    <span class="data-label">Direct Line</span>
+                    <span class="data-value">{% if agent %}{{ agent.phone | e }}{% else %}(555) 012-3456{% endif %}</span>
+                </li>
+                <li>
+                    <span class="data-label">Private Email</span>
+                    <span class="data-value">{% if agent %}{{ agent.contact_email | e }}{% else %}star@starsroom.com{% endif %}</span>
+                </li>
+            </ul>
+        </section>
+
+        <!-- Secure Contact Form -->
+        <section class="card">
+            <h2 style="margin-bottom: var(--space-xs);">Enter <span class="text-gradient">Star's Room</span></h2>
+            <p style="color: var(--text-muted); margin-bottom: var(--space-lg); font-size: 0.95rem;">
+                New clients, send an inquiry below. Existing clients can access the portal directly.
+            </p>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category | e }}">{{ message | e }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('contact') }}" method="POST">
+                <!-- SECURITY: CSRF Token Enforcement -->
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <div class="form-group">
+                    <label for="name">Preferred Name</label>
+                    <input type="text" id="name" name="name" class="form-control" required autocomplete="name" placeholder="How should Star address you?">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" class="form-control" required autocomplete="email" placeholder="your@email.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="message">What social dynamics would you like to strengthen?</label>
+                    <textarea id="message" name="message" rows="4" class="form-control" required placeholder="Share a little bit about your goals..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-pink btn-block">Send Private Inquiry</button>
+            </form>
+        </section>
+
+    </main>
+
+</body>
+</html>

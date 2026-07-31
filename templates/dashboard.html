@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- SECURITY: CSRF Token Meta Tag for AJAX Requests -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Dashboard - Star's Room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-body: #09090b; --bg-card: #121217; --bg-card-subtle: #181822; --border-color: #272738;
+            --brand-pink: #ec4899; --brand-pink-light: #f472b6; --brand-pink-dark: #db2777;
+            --pink-glow: rgba(236, 72, 153, 0.45); --pink-glow-subtle: rgba(236, 72, 153, 0.15);
+            --text-main: #f4f4f6; --text-muted: #a1a1aa;
+            --font-display: 'Playfair Display', serif; --font-body: 'Inter', sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+            --danger: #f87171; --danger-bg: rgba(239, 68, 68, 0.15);
+            --success: #34d399; --success-bg: rgba(16, 185, 129, 0.15);
+            --warning: #fbbf24; --warning-bg: rgba(251, 191, 36, 0.15);
+            --space-xs: 0.5rem; --space-sm: 0.75rem; --space-md: 1rem; --space-lg: 1.5rem; --space-xl: 2rem; --space-2xl: 3rem;
+            --radius-md: 10px; --radius-lg: 18px;
+            --shadow-md: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+            --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1); --transition-spring: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-body); background-color: var(--bg-body); color: var(--text-main); line-height: 1.6; -webkit-font-smoothing: antialiased; background-image: radial-gradient(circle at 50% 0%, rgba(236, 72, 153, 0.12) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%); background-attachment: fixed; min-height: 100vh; overflow-x: hidden; }
+        h1, h2, h3 { font-family: var(--font-display); color: var(--text-main); font-weight: 700; }
+        .text-gradient { background: linear-gradient(135deg, var(--brand-pink-light) 0%, var(--brand-pink) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .app-nav { background: rgba(18, 18, 23, 0.85); backdrop-filter: blur(12px); color: white; padding: 0 5%; display: flex; justify-content: space-between; align-items: center; height: 70px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 100; }
+        .app-nav .logo { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: white; text-decoration: none; }
+        .app-nav .logo span { color: var(--brand-pink); }
+        .app-nav-links { display: flex; gap: var(--space-lg); align-items: center; height: 100%; }
+        .app-nav-link { color: var(--text-muted); text-decoration: none; font-weight: 500; font-size: 0.9rem; height: 100%; display: flex; align-items: center; border-bottom: 2px solid transparent; transition: all var(--transition-base); }
+        .app-nav-link:hover { color: white; }
+        .app-nav-link.active { color: white; border-bottom-color: var(--brand-pink); }
+        
+        .app-nav-logout { color: var(--brand-pink-light) !important; font-weight: 600; text-shadow: 0 0 10px var(--pink-glow); transition: all var(--transition-base); }
+        .app-nav-logout:hover { color: #ffffff !important; text-shadow: 0 0 18px var(--brand-pink); }
+
+        .dashboard-container { max-width: 1200px; margin: 0 auto; padding: var(--space-xl) 5% var(--space-2xl) 5%; }
+        .card { background: var(--bg-card); border-radius: var(--radius-lg); padding: var(--space-xl); box-shadow: var(--shadow-md); border: 1px solid var(--border-color); position: relative; overflow: hidden; margin-bottom: var(--space-xl); }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--brand-pink), transparent); opacity: 0.7; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-md); margin-bottom: var(--space-xl); }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-md) var(--space-lg); transition: all var(--transition-base); position: relative; }
+        
+        .stat-card-modal { 
+            cursor: pointer; 
+            background: linear-gradient(135deg, #181824 0%, #12121c 100%);
+            border: 1px solid var(--brand-pink); 
+            box-shadow: 0 0 18px var(--pink-glow-subtle);
+            transition: all var(--transition-base);
+        }
+        .stat-card-modal:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 0 25px var(--pink-glow); 
+            border-color: var(--brand-pink-light);
+        }
+        .modal-card-badge {
+            position: absolute; bottom: 12px; right: 12px;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            color: var(--brand-pink-light); background: rgba(236, 72, 153, 0.15);
+            padding: 2px 8px; border-radius: 4px; border: 1px solid var(--brand-pink);
+        }
+
+        .stat-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+        .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin-top: 4px; }
+        .stat-value.pink { color: var(--brand-pink-light); }
+
+        .modules-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: var(--space-xl); align-items: start; }
+        .booking-box { background: var(--bg-card-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-lg); margin-bottom: var(--space-lg); }
+
+        /* INTERACTIVE TIER CARDS WITH ACTIVE HIGHLIGHT */
+        .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); margin-bottom: var(--space-md); }
+        .tier-card { 
+            background: #0b0b10; border: 1px solid var(--border-color); 
+            border-radius: var(--radius-md); padding: var(--space-md) var(--space-sm); 
+            text-align: center; display: flex; flex-direction: column; 
+            transition: all var(--transition-base); cursor: pointer; position: relative;
+        }
+        .tier-card:hover { border-color: var(--brand-pink); transform: translateY(-2px); }
+        .tier-card.active { 
+            border-color: var(--brand-pink-light) !important; 
+            background: linear-gradient(180deg, rgba(236, 72, 153, 0.22) 0%, rgba(18, 18, 23, 0.95) 100%) !important; 
+            box-shadow: 0 0 20px var(--pink-glow) !important; 
+            transform: translateY(-2px); 
+        }
+        .tier-card.active::after {
+            content: '✓ Selected';
+            position: absolute; top: 4px; right: 6px;
+            font-size: 0.6rem; font-weight: 700; color: var(--brand-pink-light); text-transform: uppercase;
+        }
+
+        .btn { display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-md); font-weight: 600; font-size: 0.85rem; text-decoration: none; cursor: pointer; border: none; transition: all var(--transition-base); }
+        .btn-pink { background: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-pink-dark) 100%); color: #ffffff; box-shadow: 0 4px 15px var(--pink-glow); }
+        .btn-pink:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--pink-glow); }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+        .btn-outline:hover { border-color: var(--brand-pink); color: var(--brand-pink-light); }
+        .btn-success { background: var(--success-bg); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
+        .btn-success:hover { background: var(--success); color: #000; }
+        .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
+        .btn-danger:hover { background: var(--danger); color: white; }
+
+        .form-group { margin-bottom: var(--space-md); }
+        .form-group label { display: block; font-weight: 500; font-size: 0.85rem; margin-bottom: var(--space-xs); color: var(--text-muted); }
+        .form-control { width: 100%; padding: var(--space-sm) var(--space-md); border: 1px solid var(--border-color); border-radius: var(--radius-md); font-family: var(--font-body); font-size: 15px; background-color: #0b0b10; color: var(--text-main); color-scheme: dark; }
+        .form-control:focus { outline: none; border-color: var(--brand-pink); box-shadow: 0 0 0 3px var(--pink-glow); }
+
+        .upload-zone { border: 2px dashed var(--border-color); border-radius: var(--radius-md); padding: var(--space-lg) var(--space-md); text-align: center; cursor: pointer; background: #0b0b10; position: relative; margin-bottom: var(--space-md); }
+        .upload-zone input[type="file"] { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+
+        .table-responsive { overflow-x: auto; }
+        .table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .table th { text-align: left; padding: var(--space-sm) var(--space-md); font-weight: 600; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border-color); }
+        .table td { padding: var(--space-sm) var(--space-md); font-size: 0.88rem; border-bottom: 1px solid #1a1a24; vertical-align: middle; }
+        .table tr:last-child td { border-bottom: none; }
+        .mono-text { font-family: var(--font-mono); font-size: 0.82rem; color: var(--brand-pink-light); }
+
+        .badge-pending { color: var(--warning); background: var(--warning-bg); padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .badge-confirmed { color: var(--success); background: var(--success-bg); padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .badge-denied { color: var(--danger); background: var(--danger-bg); padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .badge-cancelled { color: #9ca3af; background: rgba(156, 163, 175, 0.15); padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+
+        #alert-box { display: none; padding: var(--space-md); border-radius: var(--radius-md); margin-bottom: var(--space-lg); font-size: 0.9rem; }
+        .alert-success { background-color: var(--success-bg); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
+        .alert-danger { background-color: var(--danger-bg); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
+
+        /* MODAL OVERLAY */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(8px); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); width: calc(100% - 20px); max-width: 850px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.9); }
+        .modal-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--brand-pink), transparent); }
+        .modal-header { padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: var(--space-lg); overflow-y: auto; flex-grow: 1; }
+        .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.6rem; cursor: pointer; line-height: 1; }
+        .modal-close:hover { color: var(--brand-pink); }
+
+        .fade-in-up { animation: fadeInUp 0.5s var(--transition-spring) both; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 900px) { .modules-grid { grid-template-columns: 1fr; } .pricing-grid { grid-template-columns: 1fr; } }
+
+        /* UNIVERSAL MOBILE SCREEN FIT */
+        @media (max-width: 640px) {
+            .app-nav { padding: 0 1rem; }
+            .app-nav-links { gap: var(--space-md); }
+            .app-nav-link { font-size: 0.8rem; }
+            .dashboard-container { padding: var(--space-md) 1rem var(--space-xl) 1rem; }
+            .stats-grid { grid-template-columns: 1fr; gap: 10px; }
+            .pricing-grid { grid-template-columns: 1fr; gap: 10px; }
+            .card { padding: var(--space-lg) var(--space-md); }
+            #add-availability-form, #upload-photo-form { grid-template-columns: 1fr !important; }
+            .btn { white-space: nowrap; }
+            .table th, .table td { padding: 8px 10px; font-size: 0.82rem; }
+            .badge-confirmed, .badge-pending, .badge-denied, .badge-cancelled { font-size: 0.7rem; padding: 2px 6px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="app-nav">
+        <a href="{{ url_for('dashboard') }}" class="logo">Star's <span>Room</span>.</a>
+        <div class="app-nav-links">
+            <a href="{{ url_for('dashboard') }}" class="app-nav-link active">Portal</a>
+            <a href="{{ url_for('messages') }}" class="app-nav-link">Messages</a>
+            <a href="{{ url_for('feed') }}" class="app-nav-link">Feed</a>
+            <a href="{{ url_for('logout') }}" class="app-nav-link app-nav-logout">Log Out</a>
+        </div>
+    </nav>
+
+    <main class="dashboard-container fade-in-up">
+        
+        <div style="margin-bottom: var(--space-xl);">
+            <h1 style="font-size: 2.2rem;">Client <span class="text-gradient">Command Center</span></h1>
+            <p style="color: var(--text-muted); font-weight: 300;">
+                {% if user_role == 'agent' %}
+                    Manage bookings, set working availability, and review client requests.
+                {% else %}
+                    Choose a session length, pick an available slot, and access your vault.
+                {% endif %}
+            </p>
+        </div>
+
+        <div id="alert-box"></div>
+
+        <!-- Quick Stats Overview -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Role Access</div>
+                <div class="stat-value pink">{{ 'Consultant (Star)' if user_role == 'agent' else 'Client' }}</div>
+            </div>
+            <div class="stat-card stat-card-modal" onclick="openVaultModal()">
+                <span class="modal-card-badge">Open Vault ↗</span>
+                <div class="stat-label" style="color: var(--brand-pink-light);">Vault Resources</div>
+                <div class="stat-value" id="stat-vault-count">{{ documents|length }}</div>
+            </div>
+            
+            {% if user_role == 'agent' %}
+            <!-- Public Inquiries Trigger (ADMIN ONLY) -->
+            <div class="stat-card stat-card-modal" onclick="openInquiriesModal()" style="border-color: #fbbf24; box-shadow: 0 0 18px rgba(251, 191, 36, 0.15);">
+                <span class="modal-card-badge" style="color: #fbbf24; border-color: #fbbf24; background: rgba(251, 191, 36, 0.15);">Inbox ↗</span>
+                <div class="stat-label" style="color: #fcd34d;">Public Inquiries</div>
+                <div class="stat-value" id="stat-inquiries-count">{{ inquiries|length }}</div>
+            </div>
+
+            <!-- Prominent Standout Modal Trigger on Far Right (ADMIN ONLY) -->
+            <div class="stat-card stat-card-modal" onclick="openSessionsModal()">
+                <span class="modal-card-badge">Open Manager ↗</span>
+                <div class="stat-label" style="color: var(--brand-pink-light);">Total Sessions</div>
+                <div class="stat-value" id="stat-sessions-count">{{ appointments|length }}</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Portal Modules Grid -->
+        <div class="modules-grid">
+            
+            <!-- MODULE 1: BOOKING REQUESTS & AVAILABILITY -->
+            <section class="card">
+                <h2 style="font-size: 1.3rem; margin-bottom: var(--space-md); font-family: var(--font-body);">
+                    📅 {% if user_role == 'agent' %}Session <span class="text-gradient">Approval & Schedule</span>{% else %}Select <span class="text-gradient">Session Length & Slot</span>{% endif %}
+                </h2>
+
+                {% if user_role == 'client' %}
+                <!-- CLICKABLE HIGHLIGHTABLE SESSION TIER CARDS -->
+                <div class="pricing-grid">
+                    <div class="tier-card" onclick="selectSessionTier('Brief Session (15m)', 15, this)">
+                        <div style="font-weight: 600; font-size: 0.88rem;">Brief Session</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 6px;">15 min consultation</div>
+                        <div style="font-family: var(--font-mono); font-size: 1.05rem; color: var(--brand-pink-light); font-weight: 700; margin-top: auto;">$150.00</div>
+                    </div>
+                    <div class="tier-card active" onclick="selectSessionTier('Regular Session (30m)', 30, this)">
+                        <div style="font-weight: 600; font-size: 0.88rem;">Regular Session</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 6px;">30 min consultation</div>
+                        <div style="font-family: var(--font-mono); font-size: 1.05rem; color: var(--brand-pink-light); font-weight: 700; margin-top: auto;">$200.00</div>
+                    </div>
+                    <div class="tier-card" onclick="selectSessionTier('Extended Session (1h)', 60, this)">
+                        <div style="font-weight: 600; font-size: 0.88rem;">Extended Session</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 6px;">1 hour deep dive</div>
+                        <div style="font-family: var(--font-mono); font-size: 1.05rem; color: var(--brand-pink-light); font-weight: 700; margin-top: auto;">$250.00</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- STAR'S WORKING HOURS DISPLAY (ADMIN ONLY) -->
+                {% if user_role == 'agent' %}
+                <div style="background: #0b0b10; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-md); margin-bottom: var(--space-md);">
+                    <div style="font-weight: 600; font-size: 0.85rem; color: var(--brand-pink-light); margin-bottom: 6px;">Your Active Working Hours:</div>
+                    <div id="availability-container" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        {% for avail in availability %}
+                            <span id="avail-badge-{{ avail.id }}" style="font-size: 0.78rem; background: #181822; border: 1px solid var(--border-color); padding: 3px 8px; border-radius: 4px; color: var(--text-main);">
+                                <strong>{{ avail.day_of_week | e }}:</strong> {{ avail.start_time.strftime('%I:%M %p') }} - {{ avail.end_time.strftime('%I:%M %p') }}
+                                <button onclick="deleteAvailability({{ avail.id }})" style="background:none; border:none; color: var(--danger); cursor:pointer; margin-left: 4px;">&times;</button>
+                            </span>
+                        {% else %}
+                            <span id="no-avail-msg" style="font-size: 0.78rem; color: var(--text-muted);">No active working blocks defined.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- AGENT AVAILABILITY FORM -->
+                {% if user_role == 'agent' %}
+                <div class="booking-box" style="margin-bottom: var(--space-md);">
+                    <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: var(--space-xs);">Add Working Availability Block</div>
+                    <!-- SECURITY: Added hidden CSRF token -->
+                    <form id="add-availability-form" style="display: grid; grid-template-columns: 1fr 1.1fr 1.1fr auto; gap: 8px; align-items: end;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div>
+                            <label style="font-size: 0.75rem; color: var(--text-muted);">Day</label>
+                            <select name="day_of_week" class="form-control" style="padding: 6px;" required>
+                                <option value="Mon">Mon</option>
+                                <option value="Tue">Tue</option>
+                                <option value="Wed">Wed</option>
+                                <option value="Thu">Thu</option>
+                                <option value="Fri">Fri</option>
+                                <option value="Sat">Sat</option>
+                                <option value="Sun">Sun</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.75rem; color: var(--text-muted);">Start Time</label>
+                            <select name="start_time" class="form-control" style="padding: 6px;" required>
+                                <option value="06:00">6:00 AM</option>
+                                <option value="07:00">7:00 AM</option>
+                                <option value="08:00">8:00 AM</option>
+                                <option value="09:00" selected>9:00 AM</option>
+                                <option value="10:00">10:00 AM</option>
+                                <option value="11:00">11:00 AM</option>
+                                <option value="12:00">12:00 PM</option>
+                                <option value="13:00">1:00 PM</option>
+                                <option value="14:00">2:00 PM</option>
+                                <option value="15:00">3:00 PM</option>
+                                <option value="16:00">4:00 PM</option>
+                                <option value="17:00">5:00 PM</option>
+                                <option value="18:00">6:00 PM</option>
+                                <option value="19:00">7:00 PM</option>
+                                <option value="20:00">8:00 PM</option>
+                                <option value="21:00">9:00 PM</option>
+                                <option value="22:00">10:00 PM</option>
+                                <option value="23:00">11:00 PM</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.75rem; color: var(--text-muted);">End Time</label>
+                            <select name="end_time" class="form-control" style="padding: 6px;" required>
+                                <option value="07:00">7:00 AM</option>
+                                <option value="08:00">8:00 AM</option>
+                                <option value="09:00">9:00 AM</option>
+                                <option value="10:00">10:00 AM</option>
+                                <option value="11:00">11:00 AM</option>
+                                <option value="12:00">12:00 PM</option>
+                                <option value="13:00">1:00 PM</option>
+                                <option value="14:00">2:00 PM</option>
+                                <option value="15:00">3:00 PM</option>
+                                <option value="16:00">4:00 PM</option>
+                                <option value="17:00" selected>5:00 PM</option>
+                                <option value="18:00">6:00 PM</option>
+                                <option value="19:00">7:00 PM</option>
+                                <option value="20:00">8:00 PM</option>
+                                <option value="21:00">9:00 PM</option>
+                                <option value="22:00">10:00 PM</option>
+                                <option value="23:00">11:00 PM</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-pink" style="padding: 8px 12px;">+ Add</button>
+                    </form>
+                </div>
+                {% endif %}
+
+                {% if user_role == 'client' %}
+                <!-- VISUAL CALENDAR BOOKING FORM -->
+                <div class="booking-box" style="margin-bottom: 0;">
+                    <!-- SECURITY: Added hidden CSRF token -->
+                    <form id="book-slot-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" id="session_type" name="session_type" value="Regular Session (30m)">
+                        <input type="hidden" id="duration_minutes" name="duration_minutes" value="30">
+                        <input type="hidden" id="slot_timestamp" name="slot_timestamp" required>
+
+                        <div class="form-group">
+                            <label id="slot-label" style="text-align: center; margin-bottom: var(--space-md);">Select an Available Date</label>
+                            <div id="calendar-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: var(--space-md); text-align: center;">
+                                <!-- Calendar days injected via JS -->
+                            </div>
+                            <div id="time-slots-container" style="display: none; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin-top: var(--space-md);">
+                                <!-- Interactive time bubbles injected via JS -->
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-book-submit" class="btn btn-pink" style="width: 100%;" disabled style="opacity: 0.5;">
+                            Request Booking Slot
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- MODULE 2: UPLOAD TO VAULT -->
+            <section class="card" style="margin-bottom: 0;">
+                <h2 style="font-size: 1.3rem; margin-bottom: var(--space-md); font-family: var(--font-body);">
+                    📂 Upload to <span class="text-gradient">Vault</span>
+                </h2>
+
+                <!-- SECURITY: Added hidden CSRF token -->
+                <form id="upload-file-form" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if user_role == 'agent' %}
+                    <div class="form-group">
+                        <label for="client_id">Assign File to Client</label>
+                        <select id="client_id" name="client_id" class="form-control" required>
+                            <option value="" disabled selected>Select client...</option>
+                            {% for client in clients %}
+                                <option value="{{ client.id }}">{{ client.email | e }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div class="upload-zone">
+                        <p id="upload-zone-text" style="font-weight: 500; color: var(--text-main); font-size: 0.9rem;">Click or drag file to upload</p>
+                        <p style="font-size: 0.78rem; color: var(--text-muted);">PDF, DOCX, PNG, JPG (Worksheets & Guides)</p>
+                        <input type="file" name="file" id="file" required>
+                    </div>
+                    <button type="submit" id="btn-upload-submit" class="btn btn-pink" style="width: 100%;">Upload to Vault</button>
+                </form>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- FULL VAULT MANAGEMENT MODAL -->
+    <div id="vault-modal" class="modal-overlay" onclick="closeVaultModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 style="font-size: 1.25rem;">Resource <span class="text-gradient">Vault</span></h2>
+                <button class="modal-close" onclick="closeVaultModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Filename</th>
+                                <th>Uploaded By</th>
+                                <th>Added</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="documents-tbody">
+                            {% for doc in documents %}
+                            <tr>
+                                <td style="color: var(--text-main); font-weight: 500;">{{ doc.filename | e }}</td>
+                                <td style="font-size: 0.82rem; color: var(--text-muted);">
+                                    {% if doc.uploader_id == session['user_id'] %}
+                                        You
+                                    {% elif user_role == 'client' %}
+                                        Star
+                                    {% else %}
+                                        Client
+                                    {% endif %}
+                                </td>
+                                <td class="mono-text">{{ doc.uploaded_at.strftime('%b %d') if doc.uploaded_at else '' }}</td>
+                                <td style="text-align: right; min-width: 150px;">
+                                    <button type="button" onclick="openPreviewModal('{{ url_for('preview_file', doc_id=doc.id) }}')" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem; margin-right: 4px;">Preview</button>
+                                    <a href="{{ url_for('download_file', doc_id=doc.id) }}" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">Download</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="no-docs-row">
+                                <td colspan="4" style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No files uploaded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- FULL TOTAL SESSIONS MANAGEMENT MODAL -->
+    <div id="sessions-modal" class="modal-overlay" onclick="closeSessionsModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 style="font-size: 1.25rem;">Session <span class="text-gradient">Manager & Requests</span></h2>
+                <button class="modal-close" onclick="closeSessionsModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Session Type</th>
+                                {% if user_role == 'agent' %}<th>Client</th>{% endif %}
+                                <th>Status</th>
+                                <th style="text-align: right;">Accept / Deny / Cancel Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modal-appointments-tbody">
+                            {% for appt in appointments %}
+                            <tr id="modal-appt-row-{{ appt.id }}">
+                                <td class="mono-text">{{ appt.start_time.strftime('%b %d, %Y @ %I:%M %p') if appt.start_time else 'Pending' }}</td>
+                                <td style="color: var(--brand-pink-light); font-weight: 500; font-size: 0.82rem;">{{ appt.session_type | e or 'Regular Session (30m)' }}</td>
+                                {% if user_role == 'agent' %}<td style="color: var(--text-main);">{{ appt.client_email | e }}</td>{% endif %}
+                                <td id="modal-status-cell-{{ appt.id }}">
+                                    {% if appt.status == 'confirmed' %}
+                                        <span class="badge-confirmed">Confirmed</span>
+                                    {% elif appt.status == 'pending' %}
+                                        <span class="badge-pending">Pending Approval</span>
+                                    {% elif appt.status == 'cancelled' %}
+                                        <span class="badge-cancelled">Cancelled</span>
+                                    {% else %}
+                                        <span class="badge-denied">Denied</span>
+                                    {% endif %}
+                                </td>
+                                <td id="modal-action-cell-{{ appt.id }}" style="text-align: right;">
+                                    {% if user_role == 'agent' %}
+                                        {% if appt.status == 'pending' %}
+                                            <button onclick="updateSessionStatus({{ appt.id }}, 'accept')" class="btn btn-success">Accept</button>
+                                            <button onclick="updateSessionStatus({{ appt.id }}, 'deny')" class="btn btn-danger">Deny</button>
+                                        {% elif appt.status == 'confirmed' %}
+                                            <button onclick="updateSessionStatus({{ appt.id }}, 'cancel')" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.75rem; color: var(--danger);">Cancel</button>
+                                        {% endif %}
+                                    {% else %}
+                                        {% if appt.status != 'cancelled' and appt.status != 'denied' %}
+                                            <button onclick="updateSessionStatus({{ appt.id }}, 'cancel')" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.75rem; color: var(--danger);">Cancel Request</button>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No session requests currently on file.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PUBLIC INQUIRIES MODAL (ADMIN ONLY) -->
+    {% if user_role == 'agent' %}
+    <div id="inquiries-modal" class="modal-overlay" onclick="closeInquiriesModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 style="font-size: 1.25rem;">Public <span style="background: linear-gradient(135deg, #fcd34d 0%, #fbbf24 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Inbox</span></h2>
+                <button class="modal-close" onclick="closeInquiriesModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Name / Email</th>
+                                <th>Message</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inq in inquiries %}
+                            <tr id="inquiry-row-{{ inq.id }}">
+                                <td class="mono-text" style="vertical-align: top; padding-top: 12px;">{{ inq.created_at.strftime('%b %d') if inq.created_at else '' }}</td>
+                                <td style="vertical-align: top; padding-top: 12px;">
+                                    <div style="color: var(--text-main); font-weight: 600;">{{ inq.name | e }}</div>
+                                    <a href="mailto:{{ inq.email | e }}" style="color: var(--brand-pink-light); text-decoration: none; font-size: 0.8rem;">{{ inq.email | e }}</a>
+                                </td>
+                                <td style="font-size: 0.85rem; max-width: 300px; white-space: normal; line-height: 1.4; vertical-align: top; padding-top: 12px;">
+                                    "{{ inq.message | e }}"
+                                </td>
+                                <td style="text-align: right; vertical-align: top; padding-top: 12px;">
+                                    <button onclick="deleteInquiry({{ inq.id }})" class="btn btn-outline" style="padding: 3px 10px; font-size: 0.75rem; color: var(--danger);">Dismiss</button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No public inquiries yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- FILE PREVIEW MODAL -->
+    <div id="preview-modal" class="modal-overlay" onclick="closePreviewModal(event)" style="z-index: 2000;">
+        <div class="modal-card" style="max-width: 1000px; height: 90vh;" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 style="font-size: 1.25rem;">File <span class="text-gradient">Preview</span></h2>
+                <button class="modal-close" onclick="closePreviewModal()">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 0; background: #09090b; display: flex; flex-direction: column;">
+                <iframe id="preview-frame" src="" style="width: 100%; height: 100%; border: none; flex-grow: 1;"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userRole = "{{ user_role }}";
+        // SECURITY: Retrieve CSRF token for use in asynchronous POST requests
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        // SECURITY: Helper function to enforce CSRF headers and JSON Accept types
+        async function securePost(url, body = null) {
+            const headers = { 'X-CSRFToken': csrfToken };
+            
+            if (!(body instanceof FormData) && body !== null) {
+                headers['Content-Type'] = 'application/json';
+            }
+            if (!body && !url.includes('upload')) {
+                headers['Accept'] = 'application/json';
+            }
+
+            const options = { method: 'POST', headers: headers };
+            if (body) options.body = body;
+
+            return await fetch(url, options);
+        }
+
+        // Check URL for Stripe return parameters to show Success/Cancel alerts
+        window.addEventListener('DOMContentLoaded', (event) => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('checkout') === 'success') {
+                showAlert('Payment successful! Your session request is now pending approval.', 'success');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            } else if (urlParams.get('checkout') === 'canceled') {
+                showAlert('Checkout was canceled. No charges were made.', 'danger');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        });
+
+        function showAlert(message, type = 'success') {
+            const alertBox = document.getElementById('alert-box');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.textContent = message;
+            alertBox.style.display = 'block';
+            setTimeout(() => { alertBox.style.display = 'none'; }, 4000);
+        }
+
+        /* Modal Controls */
+        function openVaultModal() { document.getElementById('vault-modal').style.display = 'flex'; }
+        function closeVaultModal(e) {
+            if (!e || e.target.id === 'vault-modal' || e.target.classList.contains('modal-close')) {
+                document.getElementById('vault-modal').style.display = 'none';
+            }
+        }
+        function openSessionsModal() { document.getElementById('sessions-modal').style.display = 'flex'; }
+        function closeSessionsModal(e) {
+            if (!e || e.target.id === 'sessions-modal' || e.target.classList.contains('modal-close')) {
+                document.getElementById('sessions-modal').style.display = 'none';
+            }
+        }
+        function openInquiriesModal() { document.getElementById('inquiries-modal').style.display = 'flex'; }
+        function closeInquiriesModal(e) {
+            if (!e || e.target.id === 'inquiries-modal' || e.target.classList.contains('modal-close')) {
+                document.getElementById('inquiries-modal').style.display = 'none';
+            }
+        }
+        function openPreviewModal(url) { 
+            document.getElementById('preview-frame').src = url;
+            document.getElementById('preview-modal').style.display = 'flex'; 
+        }
+        function closePreviewModal(e) {
+            if (!e || e.target.id === 'preview-modal' || e.target.classList.contains('modal-close')) {
+                document.getElementById('preview-modal').style.display = 'none';
+                document.getElementById('preview-frame').src = '';
+            }
+        }
+
+        /* 1. DYNAMIC CALENDAR GENERATOR */
+        let groupedSlots = {};
+        
+        async function refreshAvailableSlots() {
+            const durationEl = document.getElementById('duration_minutes');
+            if (!durationEl) return; // Exit if agent view
+            const durationMins = durationEl.value;
+            const calGrid = document.getElementById('calendar-grid');
+            const timeContainer = document.getElementById('time-slots-container');
+            const btnSubmit = document.getElementById('btn-book-submit');
+            const hiddenSlot = document.getElementById('slot_timestamp');
+            
+            calGrid.innerHTML = '<div style="grid-column: 1 / -1; color: var(--text-muted);">Syncing calendar...</div>';
+            timeContainer.style.display = 'none';
+            hiddenSlot.value = '';
+            btnSubmit.disabled = true;
+            btnSubmit.style.opacity = '0.5';
+
+            const response = await fetch(`/api/available-slots?duration=${durationMins}`);
+            const result = await response.json();
+            calGrid.innerHTML = ''; 
+            
+            if (result.status === 'success' && Object.keys(result.data.slots).length > 0) {
+                groupedSlots = result.data.slots;
+                
+                const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                days.forEach(d => {
+                    const th = document.createElement('div');
+                    th.style.cssText = 'font-size: 0.75rem; font-weight: 600; color: var(--text-muted); padding-bottom: 5px;';
+                    th.textContent = d;
+                    calGrid.appendChild(th);
+                });
+                
+                const today = new Date();
+                const startDay = today.getDay(); 
+                
+                for (let i = 0; i < startDay; i++) {
+                    const empty = document.createElement('div');
+                    calGrid.appendChild(empty);
+                }
+                
+                for (let i = 0; i < 14; i++) {
+                    const currentDate = new Date(today);
+                    currentDate.setDate(today.getDate() + i);
+                    
+                    const dateStr = currentDate.getFullYear() + '-' + 
+                                   String(currentDate.getMonth() + 1).padStart(2, '0') + '-' + 
+                                   String(currentDate.getDate()).padStart(2, '0');
+                                   
+                    const dayCell = document.createElement('div');
+                    dayCell.textContent = currentDate.getDate();
+                    dayCell.style.cssText = 'padding: 8px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; border: 1px solid var(--border-color); transition: all 0.2s;';
+                    
+                    if (groupedSlots[dateStr] && groupedSlots[dateStr].length > 0) {
+                        dayCell.style.backgroundColor = 'var(--bg-card-subtle)';
+                        dayCell.style.color = 'var(--brand-pink-light)';
+                        dayCell.style.fontWeight = '600';
+                        dayCell.onmouseover = () => dayCell.style.borderColor = 'var(--brand-pink)';
+                        dayCell.onmouseout = () => dayCell.style.borderColor = 'var(--border-color)';
+                        
+                        dayCell.onclick = () => {
+                            document.querySelectorAll('#calendar-grid div').forEach(c => {
+                                if(c.dataset.hasSlots) {
+                                    c.style.backgroundColor = 'var(--bg-card-subtle)';
+                                    c.style.color = 'var(--brand-pink-light)';
+                                }
+                            });
+                            dayCell.style.backgroundColor = 'var(--brand-pink)';
+                            dayCell.style.color = '#fff';
+                            renderTimeSlots(dateStr);
+                        };
+                        dayCell.dataset.hasSlots = "true";
+                    } else {
+                        dayCell.style.opacity = '0.3';
+                        dayCell.style.cursor = 'not-allowed';
+                    }
+                    calGrid.appendChild(dayCell);
+                }
+            } else {
+                calGrid.innerHTML = '<div style="grid-column: 1 / -1; color: var(--text-muted);">No availability currently configured.</div>';
+            }
+        }
+        
+        function renderTimeSlots(dateStr) {
+            const timeContainer = document.getElementById('time-slots-container');
+            const hiddenSlot = document.getElementById('slot_timestamp');
+            const btnSubmit = document.getElementById('btn-book-submit');
+            
+            timeContainer.innerHTML = '';
+            timeContainer.style.display = 'grid';
+            hiddenSlot.value = ''; 
+            btnSubmit.disabled = true;
+            btnSubmit.style.opacity = '0.5';
+            
+            groupedSlots[dateStr].forEach(slot => {
+                const timeText = slot.label.split(' @ ')[1].split(' - ')[0];
+                
+                const timeBtn = document.createElement('div');
+                timeBtn.textContent = timeText;
+                timeBtn.style.cssText = 'padding: 6px 10px; border-radius: 20px; font-size: 0.8rem; border: 1px solid var(--brand-pink); color: var(--text-main); text-align: center; cursor: pointer; transition: all 0.2s;';
+                
+                timeBtn.onclick = () => {
+                    document.querySelectorAll('#time-slots-container div').forEach(b => {
+                        b.style.backgroundColor = 'transparent';
+                        b.style.color = 'var(--text-main)';
+                    });
+                    timeBtn.style.backgroundColor = 'var(--brand-pink)';
+                    timeBtn.style.color = '#fff';
+                    hiddenSlot.value = slot.value;
+                    btnSubmit.disabled = false;
+                    btnSubmit.style.opacity = '1';
+                };
+                timeContainer.appendChild(timeBtn);
+            });
+        }
+
+        /* 2. SELECT TIER */
+        async function selectSessionTier(typeLabel, durationMins, cardElement) {
+            document.querySelectorAll('.tier-card').forEach(c => c.classList.remove('active'));
+            cardElement.classList.add('active');
+            document.getElementById('session_type').value = typeLabel;
+            document.getElementById('duration_minutes').value = durationMins;
+            await refreshAvailableSlots();
+        }
+
+        // Auto-load slots on client dashboard initialization
+        if (userRole === 'client') {
+            document.addEventListener("DOMContentLoaded", () => {
+                refreshAvailableSlots();
+            });
+        }
+
+        const fileInput = document.getElementById('file');
+        if (fileInput) {
+            fileInput.addEventListener('change', function(e) {
+                const fileName = e.target.files[0]?.name;
+                if (fileName) {
+                    document.getElementById('upload-zone-text').textContent = fileName;
+                    document.getElementById('upload-zone-text').style.color = 'var(--brand-pink-light)';
+                }
+            });
+        }
+
+        // 3. ADD AVAILABILITY
+        const addAvailForm = document.getElementById('add-availability-form');
+        if (addAvailForm) {
+            addAvailForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const formData = new FormData(this);
+                // Utilizes securePost for CSRF validation
+                const response = await securePost('/set-availability', formData);
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    showAlert(result.message, 'success');
+                    const noAvail = document.getElementById('no-avail-msg');
+                    if (noAvail) noAvail.remove();
+                    
+                    const payload = result.data;
+                    const badge = document.createElement('span');
+                    badge.id = `avail-badge-${payload.id}`;
+                    badge.style.cssText = 'font-size: 0.78rem; background: #181822; border: 1px solid var(--border-color); padding: 3px 8px; border-radius: 4px; color: var(--text-main);';
+                    badge.innerHTML = `<strong>${payload.day_of_week}:</strong> ${payload.start_time} - ${payload.end_time} <button onclick="deleteAvailability(${payload.id})" style="background:none; border:none; color: var(--danger); cursor:pointer; margin-left: 4px;">&times;</button>`;
+                    document.getElementById('availability-container').appendChild(badge);
+                    this.reset();
+                    await refreshAvailableSlots();
+                } else {
+                    showAlert(result.message || 'Error', 'danger');
+                }
+            });
+        }
+
+        // 4. DELETE AVAILABILITY
+        async function deleteAvailability(availId) {
+            const response = await securePost(`/delete-availability/${availId}`);
+            const result = await response.json();
+            if (result.status === 'success') {
+                showAlert(result.message, 'success');
+                const badge = document.getElementById(`avail-badge-${availId}`);
+                if (badge) badge.remove();
+                await refreshAvailableSlots();
+            }
+        }
+
+        // 5. BOOK SESSION SLOT (STRIPE CHECKOUT INTEGRATION)
+        const bookSlotForm = document.getElementById('book-slot-form');
+        if (bookSlotForm) {
+            bookSlotForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const btn = document.getElementById('btn-book-submit');
+                const originalText = btn.textContent;
+                btn.textContent = 'Redirecting to Checkout... 🔒';
+                btn.disabled = true;
+                btn.style.opacity = '0.7';
+
+                const formData = new FormData(this);
+                try {
+                    const response = await securePost('/create-checkout-session', formData);
+                    const result = await response.json();
+                    
+                    if (result.status === 'success' && result.data.url) {
+                        window.location.href = result.data.url; 
+                    } else {
+                        showAlert(result.message || 'Error initiating checkout', 'danger');
+                        btn.textContent = originalText;
+                        btn.disabled = false;
+                        btn.style.opacity = '1';
+                    }
+                } catch (err) {
+                    showAlert('Network error communicating with payment gateway.', 'danger');
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                }
+            });
+        }
+
+        // 6. UPDATE SESSION STATUS
+        async function updateSessionStatus(apptId, action) {
+            const response = await securePost(`/${action}-session/${apptId}`);
+            const result = await response.json();
+            if (result.status === 'success') {
+                showAlert(result.message, 'success');
+                const statusCell = document.getElementById(`modal-status-cell-${apptId}`);
+                const actionCell = document.getElementById(`modal-action-cell-${apptId}`);
+
+                if (statusCell && actionCell) {
+                    if (action === 'accept') {
+                        statusCell.innerHTML = '<span class="badge-confirmed">Confirmed</span>';
+                        actionCell.innerHTML = `<button onclick="updateSessionStatus(${apptId}, 'cancel')" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.75rem; color: var(--danger);">Cancel</button>`;
+                    } else if (action === 'deny') {
+                        statusCell.innerHTML = '<span class="badge-denied">Denied</span>';
+                        actionCell.innerHTML = '';
+                    } else if (action === 'cancel') {
+                        statusCell.innerHTML = '<span class="badge-cancelled">Cancelled</span>';
+                        actionCell.innerHTML = '';
+                    }
+                }
+                await refreshAvailableSlots();
+            } else {
+                showAlert(result.message || 'Action failed', 'danger');
+            }
+        }
+
+        // 7. UPLOAD FILE
+        const uploadFileForm = document.getElementById('upload-file-form');
+        if (uploadFileForm) {
+            uploadFileForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const btn = document.getElementById('btn-upload-submit');
+                const originalText = btn.textContent;
+                btn.textContent = 'Uploading... ⏳';
+                btn.disabled = true;
+                btn.style.opacity = '0.7';
+
+                const formData = new FormData(this);
+                const response = await securePost('/upload', formData);
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    showAlert(result.message, 'success');
+                    const noDocs = document.getElementById('no-docs-row');
+                    if (noDocs) noDocs.remove();
+                    
+                    const payload = result.data.doc;
+                    const tr = document.createElement('tr');
+                    
+                    // Simple frontend escape function for JS DOM injection to prevent DOM-based XSS
+                    const escapeHTML = (str) => str.replace(/[&<>'"]/g, 
+                        tag => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'}[tag]));
+
+                    tr.innerHTML = `
+                        <td style="color: var(--text-main); font-weight: 500;">${escapeHTML(payload.filename)}</td>
+                        <td style="font-size: 0.82rem; color: var(--text-muted);">${payload.uploaded_by === 'Star' && userRole === 'agent' ? 'You' : (payload.uploaded_by === 'Client' && userRole === 'client' ? 'You' : payload.uploaded_by)}</td>
+                        <td class="mono-text">${payload.uploaded_at}</td>
+                        <td style="text-align: right; min-width: 150px;">
+                            <button type="button" onclick="openPreviewModal('/preview/${payload.id}')" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem; margin-right: 4px;">Preview</button>
+                            <a href="/download/${payload.id}" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">Download</a>
+                        </td>
+                    `;
+                    document.getElementById('documents-tbody').prepend(tr);
+                    this.reset();
+                    document.getElementById('upload-zone-text').textContent = 'Click or drag file to upload';
+                    document.getElementById('upload-zone-text').style.color = 'var(--text-main)';
+
+                    const countEl = document.getElementById('stat-vault-count');
+                    if (countEl) countEl.textContent = parseInt(countEl.textContent || '0') + 1;
+                } else {
+                    showAlert(result.message || 'Upload failed', 'danger');
+                }
+                
+                btn.textContent = originalText;
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            });
+        }
+
+        // 8. DELETE INQUIRY
+        async function deleteInquiry(inqId) {
+            const response = await securePost(`/delete-inquiry/${inqId}`);
+            const result = await response.json();
+            if (result.status === 'success') {
+                showAlert(result.message, 'success');
+                const row = document.getElementById(`inquiry-row-${inqId}`);
+                if (row) row.remove();
+                
+                const countEl = document.getElementById('stat-inquiries-count');
+                if (countEl) countEl.textContent = Math.max(0, parseInt(countEl.textContent || '0') - 1);
+            }
+        }
+
+        // 9. BACKGROUND APPOINTMENT SYNC
+        async function syncAppointmentsLive() {
+            try {
+                const response = await fetch('/api/my-appointments');
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    const appts = result.data.appointments;
+                    const tbody = document.getElementById('modal-appointments-tbody');
+                    if (!tbody) return;
+
+                    const countEl = document.getElementById('stat-sessions-count');
+                    if (countEl) countEl.textContent = appts.length;
+
+                    if (appts.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="5" style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No session requests currently on file.</td></tr>`;
+                        return;
+                    }
+
+                    const escapeHTML = (str) => String(str).replace(/[&<>'"]/g, 
+                        tag => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'}[tag] || tag));
+
+                    let html = '';
+                    appts.forEach(appt => {
+                        let statusBadge = '<span class="badge-pending">Pending Approval</span>';
+                        if (appt.status === 'confirmed') statusBadge = '<span class="badge-confirmed">Confirmed</span>';
+                        else if (appt.status === 'cancelled') statusBadge = '<span class="badge-cancelled">Cancelled</span>';
+                        else if (appt.status === 'denied') statusBadge = '<span class="badge-denied">Denied</span>';
+
+                        let actionBtns = '';
+                        if (userRole === 'agent') {
+                            if (appt.status === 'pending') {
+                                actionBtns = `<button onclick="updateSessionStatus(${appt.id}, 'accept')" class="btn btn-success">Accept</button> <button onclick="updateSessionStatus(${appt.id}, 'deny')" class="btn btn-danger">Deny</button>`;
+                            } else if (appt.status === 'confirmed') {
+                                actionBtns = `<button onclick="updateSessionStatus(${appt.id}, 'cancel')" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.75rem; color: var(--danger);">Cancel</button>`;
+                            }
+                        } else {
+                            if (appt.status !== 'cancelled' && appt.status !== 'denied') {
+                                actionBtns = `<button onclick="updateSessionStatus(${appt.id}, 'cancel')" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.75rem; color: var(--danger);">Cancel Request</button>`;
+                            }
+                        }
+
+                        const clientCol = userRole === 'agent' ? `<td style="color: var(--text-main);">${escapeHTML(appt.client_email)}</td>` : '';
+
+                        html += `
+                            <tr id="modal-appt-row-${appt.id}">
+                                <td class="mono-text">${appt.start_time}</td>
+                                <td style="color: var(--brand-pink-light); font-weight: 500; font-size: 0.82rem;">${escapeHTML(appt.session_type)}</td>
+                                ${clientCol}
+                                <td id="modal-status-cell-${appt.id}">${statusBadge}</td>
+                                <td id="modal-action-cell-${appt.id}" style="text-align: right;">${actionBtns}</td>
+                            </tr>
+                        `;
+                    });
+
+                    tbody.innerHTML = html;
+                }
+            } catch (e) {
+                console.error("Live appointment sync error:", e);
+            }
+        }
+
+        setInterval(syncAppointmentsLive, 3000);
+    </script>
+</body>
+</html>

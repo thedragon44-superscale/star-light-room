@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- SECURITY: CSRF Token Meta Tag for AJAX Requests -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Feed - Star's Room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-body: #09090b; --bg-card: #121217; --bg-card-subtle: #181822; --border-color: #272738;
+            --brand-pink: #ec4899; --brand-pink-light: #f472b6; --brand-pink-dark: #db2777;
+            --pink-glow: rgba(236, 72, 153, 0.45); --pink-glow-subtle: rgba(236, 72, 153, 0.15);
+            --text-main: #f4f4f6; --text-muted: #a1a1aa;
+            --font-display: 'Playfair Display', serif; --font-body: 'Inter', sans-serif;
+            --danger: #f87171; --danger-bg: rgba(239, 68, 68, 0.15);
+            --success: #34d399; --success-bg: rgba(16, 185, 129, 0.15);
+            --space-xs: 0.5rem; --space-sm: 0.75rem; --space-md: 1rem; --space-lg: 1.5rem; --space-xl: 2rem;
+            --radius-md: 10px; --radius-lg: 18px;
+            --shadow-md: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+            --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-body); background-color: var(--bg-body); color: var(--text-main); line-height: 1.6; -webkit-font-smoothing: antialiased; background-image: radial-gradient(circle at 50% 0%, rgba(236, 72, 153, 0.12) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%); background-attachment: fixed; min-height: 100vh; display: flex; flex-direction: column; }
+        h1, h2, h3 { font-family: var(--font-display); color: var(--text-main); font-weight: 700; }
+        .text-gradient { background: linear-gradient(135deg, var(--brand-pink-light) 0%, var(--brand-pink) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .app-nav { background: rgba(18, 18, 23, 0.85); backdrop-filter: blur(12px); color: white; padding: 0 5%; display: flex; justify-content: space-between; align-items: center; height: 70px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 100; }
+        .app-nav .logo { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: white; text-decoration: none; }
+        .app-nav .logo span { color: var(--brand-pink); }
+        .app-nav-links { display: flex; gap: var(--space-lg); align-items: center; height: 100%; }
+        .app-nav-link { color: var(--text-muted); text-decoration: none; font-weight: 500; font-size: 0.9rem; height: 100%; display: flex; align-items: center; border-bottom: 2px solid transparent; transition: all var(--transition-base); }
+        .app-nav-link:hover { color: white; }
+        .app-nav-link.active { color: white; border-bottom-color: var(--brand-pink); }
+        .app-nav-logout { color: var(--brand-pink-light) !important; font-weight: 600; text-shadow: 0 0 10px var(--pink-glow); transition: all var(--transition-base); }
+        .app-nav-logout:hover { color: #ffffff !important; text-shadow: 0 0 18px var(--brand-pink); }
+
+        .feed-container { max-width: 600px; margin: 0 auto; padding: var(--space-xl) 1rem var(--space-2xl) 1rem; flex-grow: 1; width: 100%; }
+        
+        .feed-post { background: var(--bg-card); border-radius: var(--radius-lg); padding: var(--space-lg); box-shadow: var(--shadow-md); border: 1px solid var(--border-color); margin-bottom: var(--space-xl); position: relative; transition: transform var(--transition-base), border-color var(--transition-base); }
+        .feed-post:hover { border-color: rgba(236, 72, 153, 0.3); }
+
+        .post-header { display: flex; align-items: center; gap: 12px; margin-bottom: var(--space-md); }
+        .post-avatar { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid var(--brand-pink); }
+        .post-author { font-weight: 600; font-size: 0.95rem; color: var(--text-main); line-height: 1.2; }
+        .post-time { font-size: 0.75rem; color: var(--text-muted); }
+
+        .post-text { font-size: 0.95rem; margin-bottom: var(--space-md); white-space: pre-wrap; line-height: 1.5; color: var(--text-main); }
+        
+        .post-media { width: 100%; max-height: 600px; border-radius: var(--radius-md); object-fit: cover; background: #0b0b10; border: 1px solid var(--border-color); }
+        .post-video { width: 100%; border-radius: var(--radius-md); background: #000; border: 1px solid var(--border-color); }
+
+        .post-footer { margin-top: var(--space-md); display: flex; justify-content: flex-end; }
+
+        /* Form & Modals */
+        .form-group { margin-bottom: var(--space-md); }
+        .form-control { width: 100%; padding: var(--space-sm) var(--space-md); border: 1px solid var(--border-color); border-radius: var(--radius-md); font-family: var(--font-body); font-size: 15px; background-color: #0b0b10; color: var(--text-main); resize: vertical; }
+        .form-control:focus { outline: none; border-color: var(--brand-pink); box-shadow: 0 0 0 3px var(--pink-glow); }
+
+        .upload-zone { border: 2px dashed var(--border-color); border-radius: var(--radius-md); padding: var(--space-md); text-align: center; cursor: pointer; background: #0b0b10; position: relative; transition: border-color var(--transition-base); }
+        .upload-zone:hover { border-color: var(--brand-pink); }
+        .upload-zone input[type="file"] { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+
+        .btn-pink { display: inline-flex; justify-content: center; align-items: center; padding: 10px 16px; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; cursor: pointer; border: none; transition: all var(--transition-base); background: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-pink-dark) 100%); color: #ffffff; box-shadow: 0 4px 15px var(--pink-glow); }
+        .btn-pink:hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--pink-glow); }
+        .btn-danger-outline { background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; transition: all var(--transition-base); }
+        .btn-danger-outline:hover { background: var(--danger); color: white; }
+
+        /* Floating Action Button (Admin Only) */
+        .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-pink-dark) 100%); color: white; border: none; font-size: 2rem; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 10px 25px var(--pink-glow); z-index: 1000; transition: transform var(--transition-spring), box-shadow var(--transition-base); }
+        .fab:hover { transform: scale(1.1) rotate(90deg); box-shadow: 0 15px 35px var(--pink-glow); }
+
+        /* Modal Overlay */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(5px); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); width: 100%; max-width: 500px; padding: var(--space-lg); position: relative; animation: fadeInUp 0.3s ease-out; box-shadow: 0 20px 50px rgba(0,0,0,0.9); }
+        .modal-close { position: absolute; top: 15px; right: 20px; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; transition: color var(--transition-base); }
+        .modal-close:hover { color: var(--brand-pink); }
+
+        #alert-box { display: none; padding: var(--space-md); border-radius: var(--radius-md); margin-bottom: var(--space-lg); font-size: 0.9rem; text-align: center; }
+        .alert-success { background-color: var(--success-bg); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
+        .alert-danger { background-color: var(--danger-bg); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
+        
+        .empty-state { text-align: center; padding: var(--space-2xl) 0; color: var(--text-muted); }
+
+        .fade-in-up { animation: fadeInUp 0.5s var(--transition-base) both; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 640px) {
+            .app-nav { padding: 0 1rem; }
+            .fab { bottom: 20px; right: 20px; width: 50px; height: 50px; font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="app-nav">
+        <a href="{{ url_for('dashboard') if user_role != 'public' else url_for('home') }}" class="logo">Star's <span>Room</span>.</a>
+        <div class="app-nav-links">
+            {% if user_role != 'public' %}
+                <a href="{{ url_for('dashboard') }}" class="app-nav-link">Portal</a>
+                <a href="{{ url_for('messages') }}" class="app-nav-link">Messages</a>
+            {% endif %}
+            <a href="{{ url_for('feed') }}" class="app-nav-link active">Feed</a>
+            {% if user_role != 'public' %}
+                <a href="{{ url_for('logout') }}" class="app-nav-link app-nav-logout">Log Out</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="feed-container fade-in-up">
+        
+        <div style="margin-bottom: var(--space-xl); text-align: center;">
+            <h1 style="font-size: 2.2rem;">Star's <span class="text-gradient">Feed</span></h1>
+            <p style="color: var(--text-muted); font-weight: 300;">Insights, updates, and aesthetics.</p>
+        </div>
+
+        <div id="alert-box"></div>
+        
+        <!-- SECURITY: Safe rendering of Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category | e }}" style="display: block; text-align: center; margin-bottom: 1rem;">{{ message | e }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div id="feed-stream">
+            {% for post in posts %}
+            <div class="feed-post" id="post-{{ post.id }}">
+                <div class="post-header">
+                    <img src="{{ url_for('static', filename='star.png') }}" alt="Star" class="post-avatar" onerror="this.src='https://ui-avatars.com/api/?name=Star&background=ec4899&color=fff'">
+                    <div>
+                        <div class="post-author">Star</div>
+                        <div class="post-time">{{ post.uploaded_at.strftime('%b %d, %Y @ %I:%M %p') if post.uploaded_at else '' }}</div>
+                    </div>
+                </div>
+                
+                {% if post.text_content %}
+                <div class="post-text">{{ post.text_content | e }}</div>
+                {% endif %}
+
+                {% if post.storage_path %}
+                    {% if post.media_type == 'video' %}
+                        <video class="post-video" controls preload="metadata">
+                            <source src="{{ url_for('feed_media', post_id=post.id) }}" type="video/mp4">
+                            <source src="{{ url_for('feed_media', post_id=post.id) }}" type="video/webm">
+                            Your browser does not support the video tag.
+                        </video>
+                    {% else %}
+                        <img src="{{ url_for('feed_media', post_id=post.id) }}" alt="Feed Image" class="post-media" loading="lazy">
+                    {% endif %}
+                {% endif %}
+
+                {% if user_role == 'agent' %}
+                <div class="post-footer">
+                    <button onclick="deletePost({{ post.id }})" class="btn-danger-outline">Delete Post</button>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="empty-state" id="empty-state">
+                <div style="font-size: 2.5rem; margin-bottom: 10px;">✨</div>
+                <h3>Feed is currently quiet</h3>
+                <p>Check back later for updates from Star.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+    </main>
+
+    {% if user_role == 'agent' %}
+    <!-- Floating Action Button -->
+    <button class="fab" onclick="openPostModal()">+</button>
+
+    <!-- Upload Modal -->
+    <div id="upload-modal" class="modal-overlay" onclick="closePostModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closePostModal()">&times;</button>
+            <h2 style="font-size: 1.25rem; margin-bottom: var(--space-md);">Create <span class="text-gradient">Post</span></h2>
+            
+            <form id="upload-feed-form" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <div class="form-group">
+                    <textarea id="text_content" name="text_content" rows="4" class="form-control" placeholder="What's on your mind? (Optional)"></textarea>
+                </div>
+
+                <div class="upload-zone">
+                    <p id="upload-zone-text" style="font-weight: 500; color: var(--text-main); font-size: 0.9rem;">Click or drag media here (Optional)</p>
+                    <p style="font-size: 0.78rem; color: var(--text-muted);">JPG, PNG, or MP4/WEBM (Max 30s)</p>
+                    <input type="file" name="media" id="media" accept="image/png, image/jpeg, video/mp4, video/webm">
+                </div>
+
+                <button type="submit" id="btn-upload" class="btn-pink" style="width: 100%;">Post to Feed</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        function showAlert(message, type = 'success') {
+            const alertBox = document.getElementById('alert-box');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.textContent = message;
+            alertBox.style.display = 'block';
+            setTimeout(() => { alertBox.style.display = 'none'; }, 4000);
+        }
+
+        {% if user_role == 'agent' %}
+        // Modal Controls
+        function openPostModal() { document.getElementById('upload-modal').style.display = 'flex'; }
+        function closePostModal(e) {
+            if (!e || e.target.id === 'upload-modal' || e.target.classList.contains('modal-close')) {
+                document.getElementById('upload-modal').style.display = 'none';
+            }
+        }
+
+        // Handle File Input UI update
+        const mediaInput = document.getElementById('media');
+        if (mediaInput) {
+            mediaInput.addEventListener('change', function(e) {
+                const fileName = e.target.files[0]?.name;
+                if (fileName) {
+                    document.getElementById('upload-zone-text').textContent = fileName;
+                    document.getElementById('upload-zone-text').style.color = 'var(--brand-pink-light)';
+                } else {
+                    document.getElementById('upload-zone-text').textContent = 'Click or drag media here (Optional)';
+                    document.getElementById('upload-zone-text').style.color = 'var(--text-main)';
+                }
+            });
+        }
+
+        // Upload Form Handler
+        const uploadForm = document.getElementById('upload-feed-form');
+        if (uploadForm) {
+            uploadForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const textVal = document.getElementById('text_content').value.trim();
+                const fileVal = document.getElementById('media').files.length;
+                
+                if (textVal === '' && fileVal === 0) {
+                    showAlert('Post must contain either text or media.', 'danger');
+                    return;
+                }
+
+                const btn = document.getElementById('btn-upload');
+                const originalText = btn.textContent;
+                btn.textContent = 'Posting...';
+                btn.disabled = true;
+
+                const formData = new FormData(this);
+
+                try {
+                    const response = await fetch("{{ url_for('upload_feed_post') }}", {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' },
+                        body: formData
+                    });
+                    
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        // Reload page to seamlessly fetch new database state and avoid complex DOM injection logic
+                        window.location.reload();
+                    } else {
+                        showAlert(result.message || 'Post failed', 'danger');
+                        btn.textContent = originalText;
+                        btn.disabled = false;
+                    }
+                } catch (err) {
+                    showAlert('Upload failed due to a network error.', 'danger');
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                }
+            });
+        }
+
+        // Delete Post Handler
+        async function deletePost(postId) {
+            if(!confirm("Are you sure you want to delete this post?")) return;
+
+            try {
+                const response = await fetch(`/delete-feed-post/${postId}`, {
+                    method: 'POST',
+                    headers: { 
+                        'X-CSRFToken': csrfToken,
+                        'Accept': 'application/json' 
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    const postCard = document.getElementById(`post-${postId}`);
+                    if (postCard) postCard.remove();
+                    
+                    // Show empty state if all posts are deleted
+                    if (document.querySelectorAll('.feed-post').length === 0) {
+                        document.getElementById('feed-stream').innerHTML = `
+                            <div class="empty-state" id="empty-state">
+                                <div style="font-size: 2.5rem; margin-bottom: 10px;">✨</div>
+                                <h3>Feed is currently quiet</h3>
+                                <p>Check back later for updates from Star.</p>
+                            </div>
+                        `;
+                    }
+                } else {
+                    showAlert(result.message || 'Error deleting post', 'danger');
+                }
+            } catch (err) {
+                showAlert('Network error occurred.', 'danger');
+            }
+        }
+        {% endif %}
+    </script>
+</body>
+</html>
