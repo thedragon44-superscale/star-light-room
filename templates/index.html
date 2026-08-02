@@ -231,11 +231,7 @@
         .agent-header { margin-bottom: var(--space-md); }
         .agent-bio { color: var(--text-muted); margin-bottom: var(--space-lg); font-style: italic; font-size: 1.05rem; line-height: 1.7; }
         
-        .data-list { list-style: none; border-top: 1px solid var(--border-color); padding-top: var(--space-md); }
-        .data-list li { display: flex; justify-content: space-between; padding: var(--space-sm) 0; border-bottom: 1px dashed var(--border-color); font-size: 0.95rem; }
-        .data-label { color: var(--text-muted); }
-        .data-value { font-weight: 500; color: var(--text-main); text-align: right; }
-        .data-value.pink { color: var(--brand-pink-light); font-weight: 600; }
+        
 
         /* ==========================================================================
            RESPONSIVE STYLES
@@ -286,24 +282,7 @@
                 {% endif %}
             </p>
             
-            <ul class="data-list">
-                <li>
-                    <span class="data-label">Specialty</span>
-                    <span class="data-value pink">{% if agent and agent.license_number %}{{ agent.license_number | e }}{% else %}Social Strength Consulting{% endif %}</span>
-                </li>
-                <li>
-                    <span class="data-label">Location</span>
-                    <span class="data-value">{% if agent and agent.license_states %}{{ agent.license_states | e }}{% else %}Global (Virtual Room){% endif %}</span>
-                </li>
-                <li>
-                    <span class="data-label">Direct Line</span>
-                    <span class="data-value">{% if agent %}{{ agent.phone | e }}{% else %}(555) 012-3456{% endif %}</span>
-                </li>
-                <li>
-                    <span class="data-label">Private Email</span>
-                    <span class="data-value">{% if agent %}{{ agent.contact_email | e }}{% else %}sassie@starlightroom.com{% endif %}</span>
-                </li>
-            </ul>
+            
         </section>
 
         <!-- Secure Contact Form -->
@@ -331,13 +310,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <input type="email" id="email" name="email" class="form-control" required autocomplete="email" placeholder="your@email.com">
+                    <label for="phone">Phone Number</label>
+                    <input type="tel" id="phone" name="email" class="form-control" required autocomplete="tel" placeholder="Your phone number">
                 </div>
 
                 <div class="form-group">
-                    <label for="message">What social dynamics would you like to strengthen?</label>
-                    <textarea id="message" name="message" rows="4" class="form-control" required placeholder="Share a little bit about your goals..."></textarea>
+                    <label for="message">Which area in your life would you like consulting with?</label>
+                    <textarea id="message" name="message" rows="4" class="form-control" required placeholder="share a little about your needs"></textarea>
                 </div>
 
                 <button type="submit" class="btn btn-pink btn-block">Send Private Inquiry</button>
