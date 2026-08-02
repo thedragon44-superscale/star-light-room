@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Star's Room - Where Dreams Come True</title>
+    <title>Star Light Room - Where Dreams Come True</title>
     <!-- Google Fonts: Playfair Display (Headings) & Inter (Body/UI) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -251,12 +251,14 @@
             .data-list li { flex-direction: column; gap: 4px; }
             .data-value { text-align: left; }
         }
+
+
     </style>
 </head>
 <body>
 
     <nav>
-        <a href="/" class="logo">Star's <span>Room</span>.</a>
+        <a href="/" class="logo">Star Light <span>Room</span>.</a>
         <div class="nav-links">
             <a href="{{ url_for('register') }}" class="nav-link">Register</a>
             <a href="{{ url_for('login') }}" class="btn btn-primary">Login</a>
@@ -265,7 +267,7 @@
 
     <!-- Prominent Large Avatar Header -->
     <header class="hero fade-in-up">
-        <img src="{{ url_for('static', filename='stars_head.png') }}" alt="Star" class="hero-avatar" onerror="this.src='https://ui-avatars.com/api/?name=Star&background=ec4899&color=fff&size=512'">
+        <img src="{{ url_for('static', filename='sassie_head.png') }}" alt="Sassie" class="hero-avatar" onerror="this.src='https://ui-avatars.com/api/?name=Sassie&background=ec4899&color=fff&size=512'">
     </header>
 
     <main class="main-grid fade-in-up delay-1">
@@ -273,7 +275,7 @@
         <!-- Consultant Details Card -->
         <section class="card">
             <div class="agent-header">
-                <h2>About <span class="text-gradient">{% if agent %}{{ agent.name | e }}{% else %}Star{% endif %}</span></h2>
+                <h2>About <span class="text-gradient">{% if agent %}{{ agent.name | e }}{% else %}Sassie{% endif %}</span></h2>
             </div>
             
             <p class="agent-bio">
@@ -299,14 +301,14 @@
                 </li>
                 <li>
                     <span class="data-label">Private Email</span>
-                    <span class="data-value">{% if agent %}{{ agent.contact_email | e }}{% else %}star@starsroom.com{% endif %}</span>
+                    <span class="data-value">{% if agent %}{{ agent.contact_email | e }}{% else %}sassie@starlightroom.com{% endif %}</span>
                 </li>
             </ul>
         </section>
 
         <!-- Secure Contact Form -->
         <section class="card">
-            <h2 style="margin-bottom: var(--space-xs);">Enter <span class="text-gradient">Star's Room</span></h2>
+            <h2 style="margin-bottom: var(--space-xs);">Enter <span class="text-gradient">Star Light Room</span></h2>
             <p style="color: var(--text-muted); margin-bottom: var(--space-lg); font-size: 0.95rem;">
                 New clients, send an inquiry below. Existing clients can access the portal directly.
             </p>
@@ -325,7 +327,7 @@
                 
                 <div class="form-group">
                     <label for="name">Preferred Name</label>
-                    <input type="text" id="name" name="name" class="form-control" required autocomplete="name" placeholder="How should Star address you?">
+                    <input type="text" id="name" name="name" class="form-control" required autocomplete="name" placeholder="How should Sassie address you?">
                 </div>
 
                 <div class="form-group">

@@ -19,6 +19,9 @@ from logging.handlers import RotatingFileHandler
 from flask_wtf.csrf import CSRFProtect
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+import cv2
+import numpy as np
+# Load environment variables
 
 # Load environment variables
 load_dotenv()
@@ -102,12 +105,27 @@ ALLOWED_MIME_TYPES = {
 # MIDDLEWARE & HELPERS
 # ==========================================
 @app.before_request
-def enforce_https():
-    """6. HTTPS Enforcement"""
+def enforce_https_and_activity():
+    """6. HTTPS Enforcement & Activity Tracking"""
     if os.environ.get('FLASK_ENV') == 'production':
         if not request.is_secure and request.headers.get('X-Forwarded-Proto', 'http') != 'https':
             url = request.url.replace('http://', 'https://', 1)
             return redirect(url, code=301)
+            
+    # Auto-add DB column and update active status
+    if 'user_id' in session:
+        conn = None
+        try:
+            conn = db_pool.getconn()
+            cur = conn.cursor()
+            cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active TIMESTAMP WITH TIME ZONE")
+            cur.execute("UPDATE users SET last_active = %s WHERE id = %s", (datetime.now(timezone.utc), session['user_id']))
+            conn.commit()
+            cur.close()
+        except Exception:
+            if conn: conn.rollback() # Failsafes silently
+        finally:
+            if conn: db_pool.putconn(conn)
 
 @app.after_request
 def security_headers(response):
@@ -204,7 +222,10 @@ def get_available_slots(days_ahead=14, duration_minutes=30):
                         collision = False
                         for appt in existing_appts:
                             if appt['end_time'] and appt['start_time']:
-                                if (slot_start < appt['end_time']) and (slot_end > appt['start_time']):
+                                # Strip tzinfo for safe comparison against local naive datetime objects
+                                appt_start = appt['start_time'].replace(tzinfo=None)
+                                appt_end = appt['end_time'].replace(tzinfo=None)
+                                if (slot_start < appt_end) and (slot_end > appt_start):
                                     collision = True
                                     break
                         
@@ -293,7 +314,7 @@ def contact():
     finally:
         if conn: db_pool.putconn(conn)
     
-    flash("Message sent successfully. Star will be in touch shortly.", "success")
+    flash("Message sent successfully. Sassie will be in touch shortly.", "success")
     return redirect(url_for('home'))
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -302,10 +323,61 @@ def register():
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
+        selfie = request.files.get('selfie')
         
         if not is_strong_password(password):
             flash("Password must be at least 12 characters and include an uppercase letter, a lowercase letter, and a number.", "danger")
-            return render_template('register.html')
+            # Keeps the email populated, but forces a new password attempt
+            return render_template('register.html', email=email)
+            
+        if not selfie or selfie.filename == '':
+            flash("A selfie is required for registration.", "danger")
+            return render_template('register.html', email=email, password=password)
+
+        # --- FACE DETECTION LOGIC (OpenCV) ---
+        try:
+            # Read the image bytes into a numpy array for OpenCV
+            file_bytes = np.frombuffer(selfie.read(), np.uint8)
+            img = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
+            
+            # Reset the file pointer so boto3 can still read and upload it to MinIO later
+            selfie.seek(0)
+            
+            if img is None:
+                flash("Invalid image format. Ensure you are uploading a standard supported photo.", "danger")
+                return render_template('register.html', email=email, password=password)
+                
+            # Convert to grayscale for the face detection algorithm
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            
+            # Load the pre-trained Haar Cascade face detection model built into OpenCV
+            face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
+            
+            # Detect faces (minSize ensures it's a prominent face in the frame)
+            faces = face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(100, 100))
+            
+            if len(faces) == 0:
+                logger.warning(f"Registration rejected: No human face detected for {email}")
+                flash("Verification failed: No clear human face detected. Please ensure you are in a well-lit area.", "danger")
+                return render_template('register.html', email=email, password=password)
+                
+        except Exception as e:
+            logger.error(f"OpenCV Face Detection Error: {e}")
+            selfie.seek(0) # Safety reset
+            flash("Error processing image. Please try a different photo.", "danger")
+            return render_template('register.html', email=email, password=password)
+        # ----------------------------
+
+        # Securely upload the selfie to MinIO
+        filename = secure_filename(selfie.filename)
+        object_key = f"avatar_{uuid.uuid4()}_{filename}"
+        
+        try:
+            s3_client.upload_fileobj(selfie, MINIO_BUCKET, object_key)
+        except Exception as e:
+            logger.error(f"S3 Selfie Upload Error: {e}")
+            flash("Failed to upload selfie. Please try again.", "danger")
+            return render_template('register.html', email=email, password=password)
 
         hashed_pw = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         
@@ -319,8 +391,8 @@ def register():
             
             try:
                 cur.execute(
-                    "INSERT INTO users (email, password_hash, role) VALUES (%s, %s, %s) RETURNING id",
-                    (email, hashed_pw, role)
+                    "INSERT INTO users (email, password_hash, role, selfie_path) VALUES (%s, %s, %s, %s) RETURNING id",
+                    (email, hashed_pw, role, object_key)
                 )
                 user_id = cur.fetchone()['id']
                 conn.commit()
@@ -331,15 +403,44 @@ def register():
             except psycopg2.IntegrityError:
                 conn.rollback()
                 flash("Email already registered.", "danger")
+                # Return standard template to clear ALL fields if the username is already taken
+                return render_template('register.html') 
             finally:
                 cur.close()
         except Exception as e:
             logger.error(f"Registration error: {e}")
             flash("Registration failed.", "danger")
+            return render_template('register.html', email=email, password=password)
         finally:
             if conn: db_pool.putconn(conn)
             
     return render_template('register.html')
+
+@app.route('/avatar/<int:user_id>')
+def get_avatar(user_id):
+    if 'user_id' not in session: 
+        return redirect(url_for('login'))
+        
+    conn = None
+    try:
+        conn = db_pool.getconn()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("SELECT selfie_path FROM users WHERE id = %s", (user_id,))
+        user = cur.fetchone()
+        cur.close()
+        
+        if user and user['selfie_path']:
+            file_obj = s3_client.get_object(Bucket=MINIO_BUCKET, Key=user['selfie_path'])
+            file_data = io.BytesIO(file_obj['Body'].read())
+            # Assuming images are primarily JPEGs/PNGs for avatars
+            return send_file(file_data, mimetype='image/jpeg')
+    except Exception as e:
+        logger.error(f"Avatar fetch error: {e}")
+    finally:
+        if conn: db_pool.putconn(conn)
+        
+    # Return a 404 or default image if missing
+    return "Avatar not found", 404
 
 @app.route('/login', methods=['GET', 'POST'])
 @limiter.limit("5 per minute")
@@ -542,7 +643,7 @@ def upload_file():
         log_action(session['user_id'], f"uploaded_document_{object_key}")
         logger.info(f"File uploaded to vault: {filename}")
         
-        uploader_label = "Star" if session.get('role') == 'agent' else "Client"
+        uploader_label = "Sassie" if session.get('role') == 'agent' else "Client"
         
         if is_ajax():
             return json_response('success', 'Document securely uploaded to vault!', data={
@@ -679,7 +780,7 @@ def create_checkout_session():
                 'price_data': {
                     'currency': 'usd',
                     'product_data': {
-                        'name': f"Star's Room - {session_type}",
+                        'name': f"Star Light Room - {session_type}",
                         'description': f"Session slot: {start_dt.strftime('%b %d @ %I:%M %p')}",
                     },
                     'unit_amount': price_cents,
@@ -1004,20 +1105,25 @@ def feed_media(post_id):
         cur.close()
     except Exception as e:
         logger.error(f"Feed media fetch error: {e}")
-        return "Error", 500
+        return "Database Error", 500
     finally:
         if conn: db_pool.putconn(conn)
     
     if not post or not post['storage_path']:
-        return "Media not found", 404
+        return "Media not found in database", 404
         
     try:
         file_obj = s3_client.get_object(Bucket=MINIO_BUCKET, Key=post['storage_path'])
         mime = 'video/mp4' if post['media_type'] == 'video' else 'image/jpeg'
-        return send_file(io.BytesIO(file_obj['Body'].read()), mimetype=mime)
+        
+        # Explicitly setting a filename helps Flask correctly serve the byte stream
+        filename = post['storage_path'].split('_')[-1] if '_' in post['storage_path'] else 'media'
+        return send_file(io.BytesIO(file_obj['Body'].read()), mimetype=mime, download_name=filename)
+        
     except Exception as e:
-        logger.error(f"S3 Media Error: {e}")
-        return "Media stream error", 500
+        logger.warning(f"S3 Media Missing or Error: {e}")
+        # Return 404 instead of 500 so the app doesn't crash on orphaned database records
+        return "Media file not found in storage", 404
 
 @app.route('/delete-feed-post/<int:post_id>', methods=['POST'])
 def delete_feed_post(post_id):
@@ -1061,42 +1167,59 @@ def messages():
         return redirect(url_for('login'))
 
     conn = None
-    chat_history = None
+    chat_history = [] # Initialized as an empty list to prevent NoneType template errors
     target_id = None
     partner_name = "Secure Chat"
+    is_online = False
     clients = []
 
     try:
         conn = db_pool.getconn()
         cur = conn.cursor(cursor_factory=RealDictCursor)
 
+        # Auto-add DB column for read receipts
+        try:
+            cur.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS is_read BOOLEAN DEFAULT FALSE")
+            conn.commit()
+        except Exception:
+            conn.rollback()
+
         if session['role'] == 'agent':
+            cur.execute("SELECT id, email FROM users WHERE role = 'client'")
+            clients = cur.fetchall()
+            
             client_id = request.args.get('client_id')
             if client_id:
                 target_id = client_id
-                cur.execute("SELECT email FROM users WHERE id = %s", (client_id,))
+                cur.execute("SELECT email, last_active FROM users WHERE id = %s", (client_id,))
                 res = cur.fetchone()
                 if res:
                     partner_name = res['email']
-            else:
-                cur.execute("SELECT id, email FROM users WHERE role = 'client'")
-                clients = cur.fetchall()
+                    if res['last_active'] and (datetime.now(timezone.utc) - res['last_active']) < timedelta(minutes=5):
+                        is_online = True
         else:
-            cur.execute("SELECT id FROM users WHERE role = 'agent' LIMIT 1")
+            cur.execute("SELECT id, last_active FROM users WHERE role = 'agent' LIMIT 1")
             agent = cur.fetchone()
-            target_id = agent['id'] if agent else None
-            partner_name = "Star"
+            if agent:
+                target_id = agent['id']
+                partner_name = "Sassie"
+                if agent['last_active'] and (datetime.now(timezone.utc) - agent['last_active']) < timedelta(minutes=5):
+                    is_online = True
 
         if target_id:
+            # Mark incoming messages as read
+            cur.execute("UPDATE messages SET is_read = TRUE WHERE sender_id = %s AND receiver_id = %s", (target_id, session['user_id']))
+            conn.commit()
+
+            # ORDER BY DESC pushes newest messages to the top of the chat loop
             cur.execute("""
-                SELECT sender_id, encrypted_content, to_char(created_at, 'Mon DD, YYYY HH:MI AM') as timestamp
+                SELECT sender_id, encrypted_content, is_read, to_char(created_at, 'Mon DD, YYYY HH:MI AM') as timestamp
                 FROM messages
                 WHERE (sender_id = %s AND receiver_id = %s) OR (sender_id = %s AND receiver_id = %s)
-                ORDER BY created_at ASC
+                ORDER BY created_at DESC
             """, (session['user_id'], target_id, target_id, session['user_id']))
             
             raw_msgs = cur.fetchall()
-            chat_history = []
             
             for row in raw_msgs:
                 try:
@@ -1107,7 +1230,8 @@ def messages():
                 chat_history.append({
                     'is_mine': row['sender_id'] == session['user_id'],
                     'text': decrypted_text,
-                    'timestamp': row['timestamp']
+                    'timestamp': row['timestamp'],
+                    'is_read': row.get('is_read', True)
                 })
 
         cur.close()
@@ -1120,6 +1244,7 @@ def messages():
                            chat_history=chat_history, 
                            target_id=target_id, 
                            partner_name=partner_name, 
+                           is_online=is_online,
                            clients=clients)
 
 @app.route('/send_message', methods=['POST'])

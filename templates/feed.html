@@ -2,10 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- SECURITY: CSRF Token Meta Tag for AJAX Requests -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Feed - Star's Room</title>
+    <title>Feed - Star Light Room</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
@@ -26,11 +25,13 @@
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: var(--font-body); background-color: var(--bg-body); color: var(--text-main); line-height: 1.6; -webkit-font-smoothing: antialiased; background-image: radial-gradient(circle at 50% 0%, rgba(236, 72, 153, 0.12) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%); background-attachment: fixed; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        body { font-family: var(--font-body); background-color: var(--bg-body); color: var(--text-main); line-height: 1.6; -webkit-font-smoothing: antialiased; background-image: radial-gradient(circle at 50% 0%, rgba(236, 72, 153, 0.12) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%); background-attachment: fixed; min-height: 100vh; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; margin: 0; }
+        
         h1, h2, h3 { font-family: var(--font-display); color: var(--text-main); font-weight: 700; }
         .text-gradient { background: linear-gradient(135deg, var(--brand-pink-light) 0%, var(--brand-pink) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 
-        .app-nav { background: rgba(18, 18, 23, 0.85); backdrop-filter: blur(12px); color: white; padding: 0 5%; display: flex; justify-content: space-between; align-items: center; height: 70px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 100; }
+        .app-nav { background: rgba(18, 18, 23, 0.85); backdrop-filter: blur(12px); color: white; padding: 0 5%; display: flex; justify-content: space-between; align-items: center; height: 70px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 100; flex-shrink: 0; }
         .app-nav .logo { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: white; text-decoration: none; }
         .app-nav .logo span { color: var(--brand-pink); }
         .app-nav-links { display: flex; gap: var(--space-lg); align-items: center; height: 100%; }
@@ -40,7 +41,7 @@
         .app-nav-logout { color: var(--brand-pink-light) !important; font-weight: 600; text-shadow: 0 0 10px var(--pink-glow); transition: all var(--transition-base); }
         .app-nav-logout:hover { color: #ffffff !important; text-shadow: 0 0 18px var(--brand-pink); }
 
-        .feed-container { max-width: 600px; margin: 0 auto; padding: var(--space-xl) 1rem var(--space-2xl) 1rem; flex-grow: 1; width: 100%; }
+        .feed-container { max-width: 600px; margin: 0 auto; padding: var(--space-xl) 1rem var(--space-2xl) 1rem; flex-grow: 1; width: 100%; will-change: transform, opacity; }
         
         .feed-post { background: var(--bg-card); border-radius: var(--radius-lg); padding: var(--space-lg); box-shadow: var(--shadow-md); border: 1px solid var(--border-color); margin-bottom: var(--space-xl); position: relative; transition: transform var(--transition-base), border-color var(--transition-base); }
         .feed-post:hover { border-color: rgba(236, 72, 153, 0.3); }
@@ -90,32 +91,58 @@
         .fade-in-up { animation: fadeInUp 0.5s var(--transition-base) both; }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
 
+        /* Hide icons on desktop by default */
+        .nav-icon { display: none; }
+
         @media (max-width: 640px) {
             .app-nav { padding: 0 1rem; }
             .fab { bottom: 20px; right: 20px; width: 50px; height: 50px; font-size: 1.5rem; }
+            
+            .app-nav { 
+                padding: 10px; 
+                height: auto;
+                flex-direction: column; 
+                justify-content: center;
+                gap: 12px;
+            }
+            .app-nav-links { 
+                width: 100%;
+                justify-content: space-around; 
+                gap: 8px; 
+            }
+            .app-nav-link { font-size: 1.2rem; }
+            .nav-text { display: none; }
+            .nav-icon { display: inline; }
+            .app-nav-logout { 
+                font-size: 0.85rem !important; 
+                white-space: nowrap; 
+            }
         }
     </style>
 </head>
 <body>
 
     <nav class="app-nav">
-        <a href="{{ url_for('dashboard') if user_role != 'public' else url_for('home') }}" class="logo">Star's <span>Room</span>.</a>
+        <a href="{{ url_for('dashboard') }}" class="logo">Star Light <span>Room</span>.</a>
         <div class="app-nav-links">
-            {% if user_role != 'public' %}
-                <a href="{{ url_for('dashboard') }}" class="app-nav-link">Portal</a>
-                <a href="{{ url_for('messages') }}" class="app-nav-link">Messages</a>
-            {% endif %}
-            <a href="{{ url_for('feed') }}" class="app-nav-link active">Feed</a>
-            {% if user_role != 'public' %}
-                <a href="{{ url_for('logout') }}" class="app-nav-link app-nav-logout">Log Out</a>
-            {% endif %}
+            <a href="{{ url_for('dashboard') }}" class="app-nav-link">
+                <span class="nav-icon">🏠</span><span class="nav-text">Portal</span>
+            </a>
+            <a href="{{ url_for('messages') }}" class="app-nav-link">
+                <span class="nav-icon">💬</span><span class="nav-text">Messages</span>
+            </a>
+            <a href="{{ url_for('feed') }}" class="app-nav-link active">
+                <span class="nav-icon">📰</span><span class="nav-text">Feed</span>
+            </a>
+            <a href="{{ url_for('logout') }}" class="app-nav-link app-nav-logout">Log Out</a>
         </div>
     </nav>
 
-    <main class="feed-container fade-in-up">
+    <!-- Removed swipe-transition class as JS handles styling interactively -->
+    <main id="swipe-container" class="feed-container fade-in-up">
         
         <div style="margin-bottom: var(--space-xl); text-align: center;">
-            <h1 style="font-size: 2.2rem;">Star's <span class="text-gradient">Feed</span></h1>
+            <h1 style="font-size: 2.2rem;">Sassie's <span class="text-gradient">Feed</span></h1>
             <p style="color: var(--text-muted); font-weight: 300;">Insights, updates, and aesthetics.</p>
         </div>
 
@@ -134,9 +161,9 @@
             {% for post in posts %}
             <div class="feed-post" id="post-{{ post.id }}">
                 <div class="post-header">
-                    <img src="{{ url_for('static', filename='star.png') }}" alt="Star" class="post-avatar" onerror="this.src='https://ui-avatars.com/api/?name=Star&background=ec4899&color=fff'">
+                    <img src="{{ url_for('static', filename='sassie.png') }}" alt="Sassie" class="post-avatar" onerror="this.src='https://ui-avatars.com/api/?name=Sassie&background=ec4899&color=fff'">
                     <div>
-                        <div class="post-author">Star</div>
+                        <div class="post-author">Sassie</div>
                         <div class="post-time">{{ post.uploaded_at.strftime('%b %d, %Y @ %I:%M %p') if post.uploaded_at else '' }}</div>
                     </div>
                 </div>
@@ -167,7 +194,7 @@
             <div class="empty-state" id="empty-state">
                 <div style="font-size: 2.5rem; margin-bottom: 10px;">✨</div>
                 <h3>Feed is currently quiet</h3>
-                <p>Check back later for updates from Star.</p>
+                <p>Check back later for updates from Sassie.</p>
             </div>
             {% endfor %}
         </div>
@@ -309,7 +336,7 @@
                             <div class="empty-state" id="empty-state">
                                 <div style="font-size: 2.5rem; margin-bottom: 10px;">✨</div>
                                 <h3>Feed is currently quiet</h3>
-                                <p>Check back later for updates from Star.</p>
+                                <p>Check back later for updates from Sassie.</p>
                             </div>
                         `;
                     }
@@ -321,6 +348,107 @@
             }
         }
         {% endif %}
+
+        // --- NATIVE SWIPE NAVIGATION (Interactive) ---
+        const swipeContainer = document.getElementById('swipe-container');
+        let swipeStartX = null;
+        let swipeStartY = null;
+        let currentTranslateX = 0;
+        let isSwiping = false;
+
+        const pages = ['/dashboard', '/messages', '/feed'];
+        const currentIndex = pages.indexOf(window.location.pathname);
+
+        if (swipeContainer) {
+            swipeContainer.addEventListener('touchstart', handleTouchStart, { passive: true });
+            swipeContainer.addEventListener('touchmove', handleTouchMove, { passive: false });
+            swipeContainer.addEventListener('touchend', handleTouchEnd, { passive: true });
+        }
+
+        function handleTouchStart(evt) {
+            swipeStartX = evt.touches[0].clientX;
+            swipeStartY = evt.touches[0].clientY;
+            isSwiping = false;
+            
+            swipeContainer.style.transition = 'none';
+        }
+
+        function handleTouchMove(evt) {
+            if (!swipeStartX || !swipeStartY) return;
+
+            let xMove = evt.touches[0].clientX;
+            let yMove = evt.touches[0].clientY;
+
+            let xDiff = swipeStartX - xMove;
+            let yDiff = swipeStartY - yMove;
+
+            if (!isSwiping) {
+                if (Math.abs(xDiff) > Math.abs(yDiff) && Math.abs(xDiff) > 10) {
+                    isSwiping = true;
+                } else if (Math.abs(yDiff) > 10) {
+                    swipeStartX = null;
+                    swipeStartY = null;
+                    return;
+                }
+            }
+
+            if (isSwiping) {
+                if (evt.cancelable) evt.preventDefault(); 
+
+                if ((xDiff > 0 && currentIndex >= pages.length - 1) || (xDiff < 0 && currentIndex <= 0)) {
+                    currentTranslateX = -(xDiff * 0.25); 
+                } else {
+                    currentTranslateX = -xDiff;
+                }
+
+                swipeContainer.style.transform = `translateX(${currentTranslateX}px)`;
+                
+                let fadeAmount = 1 - (Math.abs(currentTranslateX) / window.innerWidth);
+                swipeContainer.style.opacity = Math.max(0.4, fadeAmount);
+            }
+        }
+
+        function handleTouchEnd(evt) {
+            if (!swipeStartX || !swipeStartY || !isSwiping) {
+                swipeStartX = null;
+                swipeStartY = null;
+                return;
+            }
+
+            swipeContainer.style.transition = 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease-out';
+            
+            const threshold = window.innerWidth * 0.25;
+
+            if (Math.abs(currentTranslateX) > threshold) {
+                if (currentTranslateX < 0 && currentIndex < pages.length - 1) {
+                    finishSwipe('-100vw', pages[currentIndex + 1]);
+                } else if (currentTranslateX > 0 && currentIndex > 0) {
+                    finishSwipe('100vw', pages[currentIndex - 1]);
+                } else {
+                    snapBack(); 
+                }
+            } else {
+                snapBack(); 
+            }
+
+            swipeStartX = null;
+            swipeStartY = null;
+            isSwiping = false;
+        }
+
+        function finishSwipe(translateVal, targetUrl) {
+            swipeContainer.style.transform = `translateX(${translateVal})`;
+            swipeContainer.style.opacity = '0';
+            setTimeout(() => {
+                window.location.href = targetUrl;
+            }, 280); 
+        }
+
+        function snapBack() {
+            swipeContainer.style.transform = 'translateX(0)';
+            swipeContainer.style.opacity = '1';
+            currentTranslateX = 0;
+        }
     </script>
 </body>
 </html>

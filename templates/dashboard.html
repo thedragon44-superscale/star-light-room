@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- SECURITY: CSRF Token Meta Tag for AJAX Requests -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Dashboard - Star's Room</title>
+    <title>Dashboard - Star Light Room</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
@@ -130,49 +130,155 @@
         .alert-success { background-color: var(--success-bg); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
         .alert-danger { background-color: var(--danger-bg); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
 
+        /* Forces all profile pictures to be perfect circles regardless of image dimensions */
+        .avatar, .profile-pic, .user-pic, img[src*="avatar"], img[src*="profile"] {
+            border-radius: 50% !important;
+            object-fit: cover !important;
+            aspect-ratio: 1 / 1 !important;
+        }
+
         /* MODAL OVERLAY */
-        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(8px); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
-        .modal-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); width: calc(100% - 20px); max-width: 850px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.9); }
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(8px); z-index: 1000; justify-content: center; align-items: center; padding: 15px; }
+        .modal-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); width: 100%; max-width: 850px; height: 85vh; display: flex; flex-direction: column; overflow: hidden; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.9); }
         .modal-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--brand-pink), transparent); }
-        .modal-header { padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
-        .modal-body { padding: var(--space-lg); overflow-y: auto; flex-grow: 1; }
+        .modal-header { padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        
+        /* Standard Modal Body with vertical hard-stop scrolling and no horizontal scrolling */
+        .modal-body { 
+            padding: var(--space-lg); 
+            overflow-y: auto; 
+            overflow-x: hidden; 
+            overscroll-behavior-y: contain; 
+            flex-grow: 1; 
+        }
+        
+        /* Specific strict boundaries for the Preview Modal only */
+        #preview-modal .modal-body { 
+            padding: 0; 
+            overflow: hidden; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            background: #000; 
+        }
+        
         .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.6rem; cursor: pointer; line-height: 1; }
         .modal-close:hover { color: var(--brand-pink); }
 
+        /* Lock the iframe/image size to the exact dimensions of its container */
+        #preview-modal .modal-body iframe,
+        #preview-modal .modal-body img {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 75vh;
+            border: none;
+            object-fit: contain;
+            margin: 0 auto;
+            display: block;
+        }
         .fade-in-up { animation: fadeInUp 0.5s var(--transition-spring) both; }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
 
-        @media (max-width: 900px) { .modules-grid { grid-template-columns: 1fr; } .pricing-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .modules-grid { grid-template-columns: 1fr; } .pricing-grid { grid-template-columns: 1fr; } }
+
+        /* Hide icons on desktop by default */
+        .nav-icon { display: none; }
 
         /* UNIVERSAL MOBILE SCREEN FIT */
         @media (max-width: 640px) {
-            .app-nav { padding: 0 1rem; }
-            .app-nav-links { gap: var(--space-md); }
-            .app-nav-link { font-size: 0.8rem; }
+            .app-nav { 
+                padding: 10px; 
+                height: auto;
+                flex-direction: column;
+                justify-content: center;
+                gap: 12px;
+            }
+            .app-nav-links { 
+                width: 100%;
+                justify-content: space-around; 
+                gap: 8px; 
+            }
+            .app-nav-link { font-size: 1.2rem; }
+            .nav-text { display: none; }
+            .nav-icon { display: inline; }
+            .app-nav-logout { 
+                font-size: 0.85rem !important; 
+                white-space: nowrap; 
+            }
+            
             .dashboard-container { padding: var(--space-md) 1rem var(--space-xl) 1rem; }
             .stats-grid { grid-template-columns: 1fr; gap: 10px; }
             .pricing-grid { grid-template-columns: 1fr; gap: 10px; }
             .card { padding: var(--space-lg) var(--space-md); }
             #add-availability-form, #upload-photo-form { grid-template-columns: 1fr !important; }
             .btn { white-space: nowrap; }
-            .table th, .table td { padding: 8px 10px; font-size: 0.82rem; }
             .badge-confirmed, .badge-pending, .badge-denied, .badge-cancelled { font-size: 0.7rem; padding: 2px 6px; }
+            
+            /* Responsive Mobile Tables (Vault, Sessions, Inbox) */
+            .table-responsive { overflow-x: hidden; }
+            .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+            .table thead { display: none; } /* Hide headers to save space */
+            .table tr {
+                padding: 12px 0;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .table td {
+                border-bottom: none !important;
+                padding: 4px 0 !important;
+                text-align: left !important; /* Overrides inline right-aligns */
+            }
+            .table td:first-child {
+                font-size: 0.95rem;
+                word-break: break-all; /* Forces long filenames to wrap safely */
+                font-weight: 600;
+            }
+            .table td:last-child {
+                display: flex;
+                flex-wrap: wrap; /* Allows buttons to wrap to a new row if cramped */
+                gap: 8px;
+                margin-top: 8px;
+            }
+            .table td[style*="min-width"] {
+                min-width: auto !important; /* Erases desktop width constraints */
+            }
+        }
+
+        /* --- NATIVE SWIPE TRANSITIONS --- */
+        .swipe-transition {
+            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease-out;
+            will-change: transform, opacity;
+        }
+
+        .slide-out-left {
+            transform: translateX(-50px);
+            opacity: 0;
+        }
+
+        .slide-out-right {
+            transform: translateX(50px);
+            opacity: 0;
         }
     </style>
 </head>
 <body>
 
     <nav class="app-nav">
-        <a href="{{ url_for('dashboard') }}" class="logo">Star's <span>Room</span>.</a>
+        <a href="{{ url_for('dashboard') }}" class="logo">Star Light <span>Room</span>.</a>
         <div class="app-nav-links">
-            <a href="{{ url_for('dashboard') }}" class="app-nav-link active">Portal</a>
-            <a href="{{ url_for('messages') }}" class="app-nav-link">Messages</a>
-            <a href="{{ url_for('feed') }}" class="app-nav-link">Feed</a>
+            <a href="{{ url_for('dashboard') }}" class="app-nav-link active">
+                <span class="nav-icon">🏠</span><span class="nav-text">Portal</span>
+            </a>
+            <a href="{{ url_for('messages') }}" class="app-nav-link">
+                <span class="nav-icon">💬</span><span class="nav-text">Messages</span>
+            </a>
+            <a href="{{ url_for('feed') }}" class="app-nav-link">
+                <span class="nav-icon">📰</span><span class="nav-text">Feed</span>
+            </a>
             <a href="{{ url_for('logout') }}" class="app-nav-link app-nav-logout">Log Out</a>
         </div>
     </nav>
-
-    <main class="dashboard-container fade-in-up">
+    <main id="swipe-container" class="dashboard-container fade-in-up swipe-transition">
         
         <div style="margin-bottom: var(--space-xl);">
             <h1 style="font-size: 2.2rem;">Client <span class="text-gradient">Command Center</span></h1>
@@ -191,7 +297,7 @@
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-label">Role Access</div>
-                <div class="stat-value pink">{{ 'Consultant (Star)' if user_role == 'agent' else 'Client' }}</div>
+                <div class="stat-value pink">{{ 'Consultant (Sassie)' if user_role == 'agent' else 'Client' }}</div>
             </div>
             <div class="stat-card stat-card-modal" onclick="openVaultModal()">
                 <span class="modal-card-badge">Open Vault ↗</span>
@@ -419,14 +525,14 @@
                                     {% if doc.uploader_id == session['user_id'] %}
                                         You
                                     {% elif user_role == 'client' %}
-                                        Star
+                                        Sassie
                                     {% else %}
                                         Client
                                     {% endif %}
                                 </td>
                                 <td class="mono-text">{{ doc.uploaded_at.strftime('%b %d') if doc.uploaded_at else '' }}</td>
                                 <td style="text-align: right; min-width: 150px;">
-                                    <button type="button" onclick="openPreviewModal('{{ url_for('preview_file', doc_id=doc.id) }}')" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem; margin-right: 4px;">Preview</button>
+                                    <button type="button" onclick="openPreviewModal('{{ url_for('preview_file', doc_id=doc.id) }}', '{{ doc.filename | e }}')" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem; margin-right: 4px;">Preview</button>
                                     <a href="{{ url_for('download_file', doc_id=doc.id) }}" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">Download</a>
                                 </td>
                             </tr>
@@ -559,26 +665,25 @@
                 <h2 style="font-size: 1.25rem;">File <span class="text-gradient">Preview</span></h2>
                 <button class="modal-close" onclick="closePreviewModal()">&times;</button>
             </div>
-            <div class="modal-body" style="padding: 0; background: #09090b; display: flex; flex-direction: column;">
-                <iframe id="preview-frame" src="" style="width: 100%; height: 100%; border: none; flex-grow: 1;"></iframe>
+            <div class="modal-body" style="padding: 0; background: #000; display: flex; justify-content: center; align-items: center; flex-direction: column; overflow: hidden;">
+                <!-- Content injected dynamically by JS to prevent mobile iframe zooming bugs -->
             </div>
         </div>
     </div>
-
-    <script>
+<script>
         const userRole = "{{ user_role }}";
         // SECURITY: Retrieve CSRF token for use in asynchronous POST requests
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
         // SECURITY: Helper function to enforce CSRF headers and JSON Accept types
         async function securePost(url, body = null) {
-            const headers = { 'X-CSRFToken': csrfToken };
+            const headers = { 
+                'X-CSRFToken': csrfToken,
+                'Accept': 'application/json' 
+            };
             
             if (!(body instanceof FormData) && body !== null) {
                 headers['Content-Type'] = 'application/json';
-            }
-            if (!body && !url.includes('upload')) {
-                headers['Accept'] = 'application/json';
             }
 
             const options = { method: 'POST', headers: headers };
@@ -626,14 +731,24 @@
                 document.getElementById('inquiries-modal').style.display = 'none';
             }
         }
-        function openPreviewModal(url) { 
-            document.getElementById('preview-frame').src = url;
+        function openPreviewModal(url, filename = '') { 
+            const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(filename);
+            const modalBody = document.querySelector('#preview-modal .modal-body');
+            
+            // If it's an image, use an IMG tag so CSS object-fit works on mobile. Otherwise, use iframe.
+            if (isImage) {
+                modalBody.innerHTML = `<img src="${url}" style="width: 100%; height: 100%; object-fit: contain; display: block; margin: 0 auto;">`;
+            } else {
+                modalBody.innerHTML = `<iframe src="${url}" style="width: 100%; height: 100%; border: none;"></iframe>`;
+            }
+            
             document.getElementById('preview-modal').style.display = 'flex'; 
         }
+        
         function closePreviewModal(e) {
             if (!e || e.target.id === 'preview-modal' || e.target.classList.contains('modal-close')) {
                 document.getElementById('preview-modal').style.display = 'none';
-                document.getElementById('preview-frame').src = '';
+                document.querySelector('#preview-modal .modal-body').innerHTML = ''; // Wipe content
             }
         }
 
@@ -912,10 +1027,10 @@
 
                     tr.innerHTML = `
                         <td style="color: var(--text-main); font-weight: 500;">${escapeHTML(payload.filename)}</td>
-                        <td style="font-size: 0.82rem; color: var(--text-muted);">${payload.uploaded_by === 'Star' && userRole === 'agent' ? 'You' : (payload.uploaded_by === 'Client' && userRole === 'client' ? 'You' : payload.uploaded_by)}</td>
+                        <td style="font-size: 0.82rem; color: var(--text-muted);">${payload.uploaded_by === 'Sassie' && userRole === 'agent' ? 'You' : (payload.uploaded_by === 'Client' && userRole === 'client' ? 'You' : payload.uploaded_by)}</td>
                         <td class="mono-text">${payload.uploaded_at}</td>
                         <td style="text-align: right; min-width: 150px;">
-                            <button type="button" onclick="openPreviewModal('/preview/${payload.id}')" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem; margin-right: 4px;">Preview</button>
+                            <button type="button" onclick="openPreviewModal('/preview/${payload.id}', '${escapeHTML(payload.filename)}')" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem; margin-right: 4px;">Preview</button>
                             <a href="/download/${payload.id}" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">Download</a>
                         </td>
                     `;
@@ -1013,6 +1128,67 @@
         }
 
         setInterval(syncAppointmentsLive, 3000);
+
+        // --- NATIVE SWIPE NAVIGATION ---
+        const swipeContainer = document.getElementById('swipe-container');
+        let swipeXDown = null;
+        let swipeYDown = null;
+
+        if (swipeContainer) {
+            swipeContainer.addEventListener('touchstart', handleTouchStart, { passive: true });
+            swipeContainer.addEventListener('touchmove', handleTouchMove, { passive: true });
+            swipeContainer.addEventListener('touchend', handleTouchEnd, { passive: true });
+        }
+
+        function handleTouchStart(evt) {
+            const firstTouch = evt.touches[0];
+            swipeXDown = firstTouch.clientX;
+            swipeYDown = firstTouch.clientY;
+        }
+
+        function handleTouchMove(evt) {
+            if (!swipeXDown || !swipeYDown) return;
+        }
+
+        function handleTouchEnd(evt) {
+            if (!swipeXDown || !swipeYDown) return;
+
+            let xUp = evt.changedTouches[0].clientX;
+            let yUp = evt.changedTouches[0].clientY;
+
+            let xDiff = swipeXDown - xUp;
+            let yDiff = swipeYDown - yUp;
+
+            if (Math.abs(xDiff) > Math.abs(yDiff) && Math.abs(xDiff) > 75) { 
+                
+                const currentPath = window.location.pathname;
+                const pages = ['/dashboard', '/messages', '/feed'];
+                const currentIndex = pages.indexOf(currentPath);
+                
+                if (currentIndex !== -1) {
+                    if (xDiff > 0) {
+                        if (currentIndex < pages.length - 1) {
+                            triggerSwipeTransition('left', pages[currentIndex + 1]);
+                        }
+                    } else {
+                        if (currentIndex > 0) {
+                            triggerSwipeTransition('right', pages[currentIndex - 1]);
+                        }
+                    }
+                }
+            }
+            
+            swipeXDown = null;
+            swipeYDown = null;                                             
+        }
+
+        function triggerSwipeTransition(direction, targetUrl) {
+            swipeContainer.classList.add(direction === 'left' ? 'slide-out-left' : 'slide-out-right');
+            
+            setTimeout(() => {
+                window.location.href = targetUrl;
+            }, 280); 
+        }
     </script>
 </body>
 </html>
